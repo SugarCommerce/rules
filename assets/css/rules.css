@@ -1,0 +1,151 @@
+/**
+ * sugarcommerce/rules: the list, the editor and the test page.
+ *
+ * In WordPress's own admin colours and sizes, so a rule type's screens
+ * look like the rest of wp-admin.
+ */
+
+/* The list: what a rule is, under its name. */
+.rules-meta {
+	display: block;
+	color: #646970;
+	font-size: 12px;
+	margin-top: 2px;
+}
+
+/* The editor and the test: white cards on the admin's grey. */
+.rules-card {
+	background: #fff;
+	border: 1px solid #c3c4c7;
+	border-radius: 4px;
+	padding: 4px 20px 16px;
+	margin: 16px 0;
+	max-width: 960px;
+	box-sizing: border-box;
+}
+
+.rules-card > h2 {
+	font-size: 14px;
+	margin: 16px 0 8px;
+}
+
+.rules-editor .submit .button {
+	margin-inline-start: 8px;
+}
+
+/* The test: the form beside the answer where there is room. */
+.rules-preview__intro {
+	max-width: 720px;
+}
+
+.rules-preview__layout {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 16px;
+	align-items: start;
+}
+
+@media (min-width: 1200px) {
+	.rules-preview__layout {
+		grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+	}
+}
+
+.rules-preview__layout .rules-card {
+	margin: 0;
+	max-width: none;
+}
+
+.rules-preview__result {
+	background: #fff;
+	border: 1px solid #c3c4c7;
+	border-radius: 4px;
+	padding: 4px 20px 16px;
+}
+
+.rules-preview__result > h2 {
+	font-size: 14px;
+	margin: 16px 0 8px;
+}
+
+.rules-preview .rules-preview__totals {
+	border: 0;
+	box-shadow: none;
+}
+
+.rules-preview .rules-preview__totals th,
+.rules-preview .rules-preview__totals td {
+	padding: 6px 0;
+}
+
+.rules-preview .rules-preview__totals td {
+	text-align: end;
+	font-variant-numeric: tabular-nums;
+}
+
+.rules-preview__total th,
+.rules-preview__total td {
+	border-top: 1px solid #dcdcde;
+	font-weight: 600;
+}
+
+.rules-preview__rules {
+	list-style: none;
+	margin: 16px 0 0;
+	padding: 0;
+}
+
+.rules-preview__rule {
+	border-top: 1px solid #f0f0f1;
+	padding: 10px 0 10px 12px;
+	border-inline-start: 3px solid #dcdcde;
+	margin: 0;
+}
+
+.rules-preview__rule.is-applied {
+	border-inline-start-color: #00a32a;
+}
+
+.rules-preview__rule-head {
+	display: flex;
+	justify-content: space-between;
+	gap: 12px;
+}
+
+.rules-preview__amount {
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.rules-preview__reason {
+	margin: 4px 0 0;
+	color: #50575e;
+}
+
+.rules-preview__checks {
+	margin: 6px 0 0;
+	padding: 0;
+	list-style: none;
+	font-size: 12px;
+}
+
+.rules-preview__checks li {
+	margin: 2px 0;
+}
+
+.rules-preview__checks .is-met {
+	color: #007017;
+}
+
+.rules-preview__checks .is-unmet {
+	color: #b32d2e;
+}
+
+.rules-preview__checks .is-unknown {
+	color: #646970;
+}
+
+.rules-preview__checks .rules-meta {
+	display: inline;
+	margin-inline-start: 4px;
+}

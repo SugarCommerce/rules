@@ -1,0 +1,84 @@
+{
+  "name": "sugarcommerce/rules",
+  "description": "The rules screens and service every \"when the cart matches, do this\" plugin builds again: stored rules in the owner's order, switched on and off, scheduled, copied, imported and exported, a list, an editor with a conditions builder, a test page that says why each rule did or did not apply, and abilities for the REST API and WP-CLI.",
+  "homepage": "https://github.com/sugarcommerce/rules",
+  "type": "library",
+  "license": "GPL-2.0-or-later",
+  "authors": [
+    {
+      "name": "David Sherlock",
+      "homepage": "https://arraypress.com/"
+    }
+  ],
+  "keywords": [
+    "wordpress",
+    "rules",
+    "conditional-logic",
+    "rules-engine",
+    "admin-ui",
+    "fees",
+    "commissions",
+    "rewards"
+  ],
+  "require": {
+    "php": ">=8.3",
+    "sugarcommerce/conditions": "dev-main",
+    "sugarcommerce/dates": "dev-main",
+    "sugarcommerce/fields": "dev-main",
+    "sugarcommerce/importers": "dev-main",
+    "sugarcommerce/plugin": "dev-main",
+    "sugarcommerce/tables": "dev-main",
+    "sugarcommerce/text": "dev-main"
+  },
+  "require-dev": {
+    "phpcompatibility/phpcompatibility-wp": "^2.1",
+    "phpunit/phpunit": "^12.5",
+    "squizlabs/php_codesniffer": "^3.13.5",
+    "wp-coding-standards/wpcs": "^3.4",
+    "wp-phpunit/wp-phpunit": "^7.1",
+    "yoast/phpunit-polyfills": "^4.0"
+  },
+  "repositories": [
+    {
+      "type": "path",
+      "url": "../*",
+      "options": {
+        "symlink": false
+      }
+    }
+  ],
+  "autoload": {
+    "psr-4": {
+      "SugarCommerce\\Rules\\": "src/"
+    }
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "SugarCommerce\\Rules\\Tests\\": "tests/"
+    },
+    "exclude-from-classmap": [
+      "/tests/Support/store-functions.php",
+      "/tests/bootstrap.php",
+      "/tests/wp-tests-config.php"
+    ]
+  },
+  "scripts": {
+    "test": "phpunit",
+    "lint": "phpcs",
+    "format": "phpcbf --standard=phpcs-format.xml.dist",
+    "format:check": "phpcs --standard=phpcs-format.xml.dist"
+  },
+  "config": {
+    "optimize-autoloader": true,
+    "sort-packages": true,
+    "allow-plugins": {
+      "dealerdirect/phpcodesniffer-composer-installer": true
+    }
+  },
+  "minimum-stability": "dev",
+  "prefer-stable": true,
+  "support": {
+    "issues": "https://github.com/sugarcommerce/rules/issues",
+    "source": "https://github.com/sugarcommerce/rules"
+  }
+}
