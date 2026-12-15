@@ -17,9 +17,10 @@ use SugarCommerce\Plugin\Assets;
 use SugarCommerce\Rules\Utils\Runtime;
 
 /**
- * Screens reached from the list rather than the menu -- the editor, the
- * test page and the import -- are registered, then taken out of the menu,
- * and light the list's item while open. And the screens' stylesheet.
+ * Screens reached from a link rather than the menu -- the list, the
+ * editor and the test page -- are registered, then taken out of the menu,
+ * and light another item while open (the shop's settings, say). And the
+ * screens' stylesheet and script.
  *
  * @since 1.0.0
  */
@@ -51,17 +52,17 @@ final class Page {
 	}
 
 	/**
-	 * Keep a screen out of the menu, and light its list's item while it is
+	 * Keep a screen out of the menu, and light another item while it is
 	 * open.
 	 *
 	 * @param string $parent The menu it hangs off.
 	 * @param string $slug   Its page.
-	 * @param string $list   The list's page, to light; '' for none.
+	 * @param string $light  The submenu item to light (a page slug); '' for none.
 	 *
 	 * @return void
 	 * @since 1.0.0
 	 */
-	public static function hidden( string $parent, string $slug, string $list ): void {
+	public static function hidden( string $parent, string $slug, string $light ): void {
 		add_action(
 			'admin_menu',
 			static function () use ( $parent, $slug ): void {
@@ -70,8 +71,9 @@ final class Page {
 			999
 		);
 
-		if ( '' !== $list ) {
-			add_filter( 'submenu_file', static fn( $file ) => $slug === self::current() ? $list : $file );
+		if ( '' !== $light ) {
+			// After sugarcommerce/tables, which lights a table's own page.
+			add_filter( 'submenu_file', static fn( $file ) => $slug === self::current() ? $light : $file, 20 );
 		}
 	}
 
@@ -96,5 +98,18 @@ final class Page {
 	 */
 	public static function styles(): void {
 		Assets::enqueue_style( Runtime::handle(), __FILE__, 'css/rules.css' );
+	}
+
+	/**
+	 * The rule screens' script: boxes shown only for some choices
+	 * (`data-rules-show`), quantities that follow a product select
+	 * (`data-rules-quantities`), and links that ask first
+	 * (`data-rules-confirm`).
+	 *
+	 * @return void
+	 * @since 1.0.0
+	 */
+	public static function script(): void {
+		Assets::enqueue_script( Runtime::handle(), __FILE__, 'js/rules.js', [ 'jquery' ] );
 	}
 }

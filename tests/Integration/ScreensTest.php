@@ -1,6 +1,6 @@
 <?php
 /**
- * The list, the editor and the test page.
+ * The list, the settings table, the editor's frame and a test's answer.
  *
  * @package SugarCommerce\Rules\Tests
  */
@@ -12,7 +12,8 @@ namespace SugarCommerce\Rules\Tests\Integration;
 use SugarCommerce\Conditions\Admin\Editor as ConditionsEditor;
 use SugarCommerce\Rules\Admin\Editor;
 use SugarCommerce\Rules\Admin\ListTable;
-use SugarCommerce\Rules\Admin\Preview;
+use SugarCommerce\Rules\Admin\Summary;
+use SugarCommerce\Rules\Admin\Verdicts;
 use SugarCommerce\Rules\Rule;
 use SugarCommerce\Rules\Tests\Support\Prize;
 use SugarCommerce\Rules\Tests\Support\Prizes;
@@ -74,51 +75,6 @@ final class ScreensTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * The editor.
-	 *
-	 * @return Editor
-	 */
-	private function editor(): Editor {
-		return new Editor(
-			Prizes::class,
-			[
-				'slug'    => 'prize',
-				'parent'  => 'tools.php',
-				'list'    => 'prizes',
-				'prefix'  => 'prize',
-				'fields'  => static fn(): array => [
-					'name'   => [
-						'type'  => 'text',
-						'label' => 'Name',
-					],
-					'points' => [
-						'type'  => 'number',
-						'label' => 'Points',
-					],
-					'tier'   => [
-						'type'    => 'select',
-						'label'   => 'Tier',
-						'options' => [
-							'silver' => 'Silver',
-							'gold'   => 'Gold',
-						],
-					],
-					'status' => [
-						'type'  => 'toggle',
-						'label' => 'On',
-					],
-				],
-				'input'   => static fn( array $values ): array => [ 'points' => (int) ( $values['points'] ?? 0 ) ] + $values,
-				'notices' => static function ( Rule $rule ): void {
-					echo '<p class="own-notice">' . esc_html( $rule->get_name() ) . '</p>';
-				},
-				'buttons' => [ 'Test it' => 'https://example.org/test' ],
-				'labels'  => [ 'details' => 'The prize' ],
-			]
-		);
-	}
-
-	/**
 	 * What a callable prints.
 	 *
 	 * @param callable $draw The callable.
@@ -175,82 +131,77 @@ final class ScreensTest extends WP_UnitTestCase {
 		$this->assertStringNotContainsString( 'post-state', ListTable::name_cell( Prizes::class, Prize::from_row( [ 'status' => 'inactive', 'date_end' => '2000-01-01' ] ), '' ) );
 	}
 
-	public function test_the_editor_draws_the_fields_the_conditions_and_the_plugins_notices(): void {
-		$id      = $this->prizes( 'Gold' )[0];
-		$_GET    = [ 'rule' => (string) $id ];
-		$editor  = $this->editor();
-		$drawn   = $this->drawn( [ $editor, 'render' ] );
-
-		$this->assertStringContainsString( 'Edit Rule', $drawn );
-		$this->assertStringContainsString( '<h2>The prize</h2>', $drawn );
-		$this->assertStringContainsString( 'name="prize[points]"', $drawn );
-		$this->assertStringContainsString( '<p class="own-notice">Gold</p>', $drawn );
-		$this->assertStringContainsString( 'When it applies', $drawn );
-		$this->assertStringContainsString( 'href="https://example.org/test">Test it</a>', $drawn );
-		$this->assertStringContainsString( 'page=prize&#038;rule=' . $id, $drawn );
-	}
-
-	public function test_the_editor_saves_and_shows_a_refusal_with_what_was_typed(): void {
-		$editor = $this->editor();
-
-		$_POST = [
-			'prize'    => [
-				'name'   => 'Typed',
-				'points' => '0',
-				'tier'   => 'gold',
-				'status' => '1',
-			],
-			'_wpnonce' => wp_create_nonce( 'prize_save' ),
-		];
-		$_REQUEST = $_POST;
-
-		$editor->handle();
-
-		$drawn = $this->drawn( [ $editor, 'render' ] );
-
-		$this->assertStringContainsString( 'Give it some points.', $drawn );
-		$this->assertStringContainsString( 'value="Typed"', $drawn );
-		$this->assertSame( [], Prizes::all() );
-
-		$_POST['prize']['points'] = '7';
-		$_REQUEST                 = $_POST;
-
-		add_filter(
-			'wp_redirect',
-			static function ( string $location ): string {
-				throw new \RuntimeException( esc_url_raw( $location ) );
-			}
+	public function test_the_editor_frame_draws_the_title_the_boxes_and_the_save_box(): void {
+		$drawn = $this->drawn(
+			static fn() => Editor::render(
+				[
+					'heading' => 'Edit Prize Rule',
+					'back'    => [
+						'label' => 'Back to prizes',
+						'url'   => 'https://example.org/settings',
+					],
+					'hidden'  => static function (): void {
+						echo '<input type="hidden" name="own-action" value="save_prize" />';
+					},
+					'title'   => [
+						'name'        => 'name',
+						'value'       => 'Gold <b>',
+						'label'       => 'Name',
+						'placeholder' => 'Name this prize',
+					],
+					'main'    => [
+						'conditions' => [
+							'title'  => 'When it applies',
+							'render' => Editor::conditions_box( Prizes::class, [] ),
+						],
+						'prize'      => [
+							'title'  => 'The prize',
+							'render' => static function (): void {
+								echo '<p class="own-field">Points</p>';
+							},
+						],
+					],
+					'side'    => [
+						'schedule' => [
+							'title'  => 'Schedule',
+							'render' => static function (): void {
+								echo '<p class="own-dates">Dates</p>';
+							},
+						],
+					],
+					'save'    => [
+						'submit' => 'Update',
+						'status' => static function (): void {
+							echo '<p class="own-status">On</p>';
+						},
+						'delete' => [
+							'url'     => 'https://example.org/delete',
+							'confirm' => 'Delete it?',
+						],
+					],
+				]
+			)
 		);
 
-		try {
-			$editor->handle();
-			$this->fail( 'A save redirects.' );
-		} catch ( \RuntimeException $redirect ) {
-			$this->assertStringContainsString( 'saved=1', $redirect->getMessage() );
-		}
-
-		$saved = Prizes::all()[0];
-
-		$this->assertSame( [ 'Typed', 7, 'gold', Rule::ACTIVE ], [ $saved->name, $saved->points, $saved->tier, $saved->status ] );
+		$this->assertStringContainsString( '<h1 class="wp-heading-inline">Edit Prize Rule</h1>', $drawn );
+		$this->assertStringContainsString( 'href="https://example.org/settings" class="page-title-action">Back to prizes</a>', $drawn );
+		$this->assertStringContainsString( 'name="own-action"', $drawn );
+		$this->assertStringContainsString( 'id="title"', $drawn );
+		$this->assertStringContainsString( 'value="Gold &lt;b&gt;"', $drawn );
+		$this->assertStringContainsString( 'placeholder="Name this prize"', $drawn );
+		$this->assertStringContainsString( 'closedpostboxesnonce', $drawn );
+		$this->assertMatchesRegularExpression( '/id="submitdiv".*own-status.*data-rules-confirm="Delete it\?".*value="Update".*id="schedule".*id="conditions".*id="prize"/s', $drawn, 'Save then the side boxes, then the main ones in order.' );
+		$this->assertStringContainsString( 'When it applies', $drawn );
 	}
 
-	public function test_the_editor_refuses_a_condition_it_cannot_keep_and_draws_it_again(): void {
-		$editor = $this->editor();
-
+	public function test_posted_conditions_are_kept_as_typed(): void {
 		$_POST = wp_slash(
 			[
-				'prize'            => [
-					'name'   => 'Typed',
-					'points' => '3',
-					'status' => '1',
-				],
-				'_wpnonce'         => wp_create_nonce( 'prize_save' ),
 				'conditions_nonce' => wp_create_nonce( ConditionsEditor::nonce_action( Prizes::condition_set() ) ),
 				'_conditions'      => [
 					'g1' => [
 						'rules' => [
-							'r1' => [ 'condition' => '' ],
-							'r2' => [
+							'r1' => [
 								'condition' => 'country',
 								'operator'  => 'sideways',
 								'value'     => 'Typed-GB',
@@ -262,31 +213,75 @@ final class ScreensTest extends WP_UnitTestCase {
 		);
 		$_REQUEST = $_POST;
 
-		$editor->handle();
+		$posted = Editor::posted_conditions( Prizes::class );
+		$saved  = Prizes::save(
+			[
+				'name'       => 'Typed',
+				'points'     => 3,
+				'conditions' => $posted,
+			]
+		);
 
-		$drawn = $this->drawn( [ $editor, 'render' ] );
-
-		$this->assertStringContainsString( '&quot;Country&quot; cannot be compared with &quot;sideways&quot;', $drawn );
-		$this->assertStringContainsString( 'Typed-GB', $drawn, 'The rows are drawn as typed.' );
-		$this->assertSame( [], Prizes::all() );
+		$this->assertStringContainsString( 'Typed-GB', (string) wp_json_encode( $posted ) );
+		$this->assertWPError( $saved );
+		$this->assertStringContainsString( '"Country" cannot be compared with "sideways"', $saved->get_error_message() );
 	}
 
-	public function test_the_test_page_draws_each_verdict_with_its_reason_and_checks(): void {
-		$preview = new Preview(
-			[
-				'slug'       => 'prizes-test',
-				'parent'     => 'tools.php',
-				'list'       => 'prizes',
-				'prefix'     => 'try',
-				'fields'     => static fn(): array => [
-					'total' => [
-						'type'  => 'number',
-						'label' => 'Total',
-					],
+	public function test_the_summary_shows_the_first_rules_in_order_and_links_to_the_rest(): void {
+		$this->prizes( ...array_map( static fn( int $n ): string => 'Prize ' . $n, range( 1, 5 ) ) );
+		Prizes::flush();
+
+		$args  = [
+			'editor_url' => static fn( int $id ): string => 'https://example.org/edit/' . $id,
+			'list_url'   => 'https://example.org/all',
+			'columns'    => [
+				'points' => [
+					'label'    => 'Points',
+					'callback' => static fn( Rule $rule ): string => esc_html( (string) $rule->points ),
 				],
-				'defaults'   => static fn(): array => [ 'total' => 12 ],
-				'run'        => static fn( array $values ): array => [
-					'total' => (float) $values['total'],
+			],
+			'buttons'    => [
+				'Add a prize' => 'https://example.org/add',
+				'Test'        => 'https://example.org/test',
+			],
+			'labels'     => [ 'intro' => 'Prizes for orders.' ],
+			'limit'      => 3,
+		];
+		$drawn = $this->drawn( static fn() => Summary::render( Prizes::class, $args ) );
+
+		$this->assertSame( 3, substr_count( $drawn, 'class="row-title"' ) );
+		$this->assertMatchesRegularExpression( '/Prize 1<.*Prize 2<.*Prize 3</s', $drawn );
+		$this->assertStringNotContainsString( 'Prize 4<', $drawn );
+		$this->assertStringContainsString( 'View all 5 rules', $drawn );
+		$this->assertStringContainsString( 'class="button button-primary" href="https://example.org/add"', $drawn );
+		$this->assertStringContainsString( 'class="button" href="https://example.org/test"', $drawn );
+		$this->assertMatchesRegularExpression( '/column-state"[^>]*>\s*Active\s*</', $drawn, 'The Ruleset’s word for a rule that is on.' );
+
+		Prizes::reset();
+
+		$empty = $this->drawn( static fn() => Summary::render( Prizes::class, $args + [ 'labels' => [ 'empty' => 'No prizes yet.' ] ] ) );
+
+		$this->assertStringContainsString( 'Prizes for orders.', $empty );
+		$this->assertStringNotContainsString( '<table', $empty );
+	}
+
+	public function test_a_tests_answer_draws_each_verdict_with_its_reason_and_checks(): void {
+		$args = [
+			'totals'     => static fn( array $result ): array => [ [ 'Spent', '£' . $result['total'] ], [ 'Points', '5' ] ],
+			'amount'     => static fn( array $rule ): string => $rule['points'] . ' points',
+			'badge'      => static fn( bool $applied ): string => $applied ? '<b class="own-badge">Yes</b>' : '<b class="own-badge">No</b>',
+			'editor_url' => static fn( int $id ): string => 'https://example.org/edit/' . $id,
+		];
+
+		$before = $this->drawn( static fn() => Verdicts::render( null, $args ) );
+
+		$this->assertStringContainsString( 'What would apply', $before );
+		$this->assertStringNotContainsString( 'rules-verdicts__rules', $before );
+
+		$after = $this->drawn(
+			static fn() => Verdicts::render(
+				[
+					'total' => 40.0,
 					'rules' => [
 						[
 							'id'     => 1,
@@ -316,44 +311,29 @@ final class ScreensTest extends WP_UnitTestCase {
 						],
 					],
 				],
-				'totals'     => static fn( array $result ): array => [ [ 'Spent', '£' . $result['total'] ], [ 'Points', '5' ] ],
-				'amount'     => static fn( array $rule ): string => $rule['points'] . ' points',
-				'editor_url' => static fn( int $id ): string => 'https://example.org/edit/' . $id,
-				'labels'     => [ 'title' => 'Test a Prize' ],
-			]
+				$args
+			)
 		);
 
-		$before = $this->drawn( [ $preview, 'render' ] );
-
-		$this->assertStringContainsString( 'Test a Prize', $before );
-		$this->assertStringContainsString( 'value="12"', $before, 'The defaults fill the form before a test.' );
-		$this->assertStringContainsString( 'What would apply', $before );
-		$this->assertStringNotContainsString( 'rules-preview__rules', $before );
-
-		$_POST    = [
-			'try'      => [ 'total' => '40' ],
-			'_wpnonce' => wp_create_nonce( 'try_run' ),
-		];
-		$_REQUEST = $_POST;
-
-		$after = $this->drawn( [ $preview, 'render' ] );
-
 		$this->assertStringContainsString( '<tr><th scope="row">Spent</th><td>£40</td></tr>', $after );
-		$this->assertStringContainsString( '<tr class="rules-preview__total"><th scope="row">Points</th>', $after );
-		$this->assertStringContainsString( 'rules-preview__rule is-applied', $after );
+		$this->assertStringContainsString( '<tr class="rules-verdicts__total"><th scope="row">Points</th>', $after );
+		$this->assertStringContainsString( 'rules-verdicts__rule is-applied', $after );
+		$this->assertStringContainsString( '<b class="own-badge">Yes</b>', $after );
 		$this->assertStringContainsString( '5 points', $after );
 		$this->assertStringContainsString( 'href="https://example.org/edit/2"', $after );
 		$this->assertMatchesRegularExpression( '/is-met">\s*Yes:\s*Total\s*<span class="rules-meta">group 1/', $after );
 		$this->assertMatchesRegularExpression( '/is-unknown">\s*Not known yet:\s*Country/', $after );
 		$this->assertStringContainsString( 'Not applied: it is switched off.', $after );
+
+		$this->assertStringContainsString( 'Add a product.', $this->drawn( static fn() => Verdicts::render( new \WP_Error( 'x', 'Add a product.' ), $args ) ) );
 	}
 
-	public function test_a_hidden_screen_lights_its_list(): void {
-		$this->editor()->hooks();
+	public function test_a_hidden_list_lights_the_item_it_is_kept_under(): void {
+		( new ListTable( Prizes::class, [ 'id' => 'prizes_hidden', 'slug' => 'prizes', 'parent' => 'tools.php', 'menu' => 'shop-settings', 'editor_url' => 'strval' ] ) )->hooks();
 
-		$_GET = [ 'page' => 'prize' ];
+		$_GET = [ 'page' => 'prizes' ];
 
-		$this->assertSame( 'prizes', apply_filters( 'submenu_file', 'other' ) );
+		$this->assertSame( 'shop-settings', apply_filters( 'submenu_file', 'other' ) );
 
 		$_GET = [ 'page' => 'elsewhere' ];
 

@@ -1,6 +1,6 @@
 <?php
 /**
- * The page that adds or edits one rule.
+ * The page that adds or edits one rule: WordPress's post editor look.
  *
  * @package     SugarCommerce\Rules
  * @copyright   Copyright (c) 2026, ArrayPress Limited
@@ -14,396 +14,257 @@ declare( strict_types=1 );
 namespace SugarCommerce\Rules\Admin;
 
 use SugarCommerce\Conditions\Conditions;
-use SugarCommerce\Fields\Assets as FieldAssets;
-use SugarCommerce\Fields\Context\ArrayContext;
-use SugarCommerce\Fields\FieldSet;
-use SugarCommerce\Rules\Rule;
 use SugarCommerce\Rules\Ruleset;
 use SugarCommerce\Rules\Values;
-use WP_Error;
 
 /**
- * The rule editor: a page of its own, reached from the list and kept out
- * of the menu, with the plugin's fields (sugarcommerce/fields) in one card
- * and the conditions builder (sugarcommerce/conditions) in the next. Saving
- * goes through Ruleset::save(), as the abilities and the import do; a
- * refusal draws the form again with what was typed and why.
+ * The rule editor's frame, laid out as WordPress lays out a post: the
+ * name as the big title, the plugin's boxes down the main column, a Save
+ * box (on or off, Save, Delete) and the plugin's other boxes down the
+ * side, each box folding as a post's do and remembered per person.
  *
- * The plugin declares the fields, in the order they show, with the common
- * ones among them by name (`name`, `description`, `status` as a toggle,
- * `date_start`, `date_end`). The status toggle is read as on or off here;
- * anything else of the plugin's that needs reading differently on the way
- * in or out goes through its `display` and `input` callables.
+ * The frame draws; the plugin registers the page, draws what goes in its
+ * boxes (in the shop's own controls) and saves, through Ruleset::save()
+ * as the abilities and the import do. The conditions builder
+ * (sugarcommerce/conditions) is a box like any other: conditions_box().
  *
  * @since 1.0.0
  */
 final class Editor {
 
 	/**
-	 * What a refused save said.
-	 *
-	 * @since 1.0.0
-	 */
-	private ?WP_Error $error = null;
-
-	/**
-	 * What was typed, when a save was refused.
-	 *
-	 * @since 1.0.0
-	 * @var array<string, mixed>|null
-	 */
-	private ?array $typed = null;
-
-	/**
-	 * For a rule type.
+	 * The assets the frame needs: WordPress's box folding, the screens'
+	 * stylesheet and script, and the conditions builder's when the rule
+	 * type has conditions.
 	 *
 	 * @param class-string<Ruleset> $ruleset The rule type's service.
-	 * @param array<string, mixed>  $args    {
-	 *     @type string   $slug       The page.
-	 *     @type string   $parent     The menu it hangs off.
-	 *     @type string   $list       The list's page: lit in the menu, and Back.
-	 *     @type string   $capability Who may change rules.
-	 *     @type string   $prefix     The form's field names start with this.
-	 *     @type string   $nonce      The nonce's action.
-	 *     @type callable $fields     `(): array` -- the field definitions, by name.
-	 *     @type callable $display    `( array $values ): array` -- the plugin's values for the form.
-	 *     @type callable $input      `( array $values ): array` -- the plugin's posted values for save().
-	 *     @type callable $notices    `( Rule $rule ): void` -- warnings above the form.
-	 *     @type array    $buttons    More links beside Save: label => URL.
-	 *     @type array    $labels     `menu`, `add_title`, `edit_title`, `back`, `add`, `save`,
-	 *                                `saved`, `gone`, `not_allowed`, `details`, `conditions`.
-	 * }
-	 *
-	 * @since 1.0.0
-	 */
-	public function __construct(
-		private readonly string $ruleset,
-		private readonly array $args,
-	) {}
-
-	/**
-	 * Hook in.
 	 *
 	 * @return void
 	 * @since 1.0.0
 	 */
-	public function hooks(): void {
-		add_action( 'admin_menu', [ $this, 'menu' ], 20 );
-		add_action( 'admin_enqueue_scripts', [ $this, 'enqueue' ] );
-
-		Page::hidden( $this->parent(), $this->slug(), (string) ( $this->args['list'] ?? '' ) );
-	}
-
-	/**
-	 * The editor's address.
-	 *
-	 * @param int $id The rule; 0 to add one.
-	 *
-	 * @return string Not escaped.
-	 * @since 1.0.0
-	 */
-	public function url( int $id = 0 ): string {
-		return Page::url( $this->parent(), $this->slug(), $id > 0 ? [ 'rule' => (string) $id ] : [] );
-	}
-
-	/**
-	 * Add the page.
-	 *
-	 * @return void
-	 * @since 1.0.0
-	 */
-	public function menu(): void {
-		$hook = add_submenu_page(
-			$this->parent(),
-			$this->label( 'menu' ),
-			$this->label( 'menu' ),
-			$this->capability(),
-			$this->slug(),
-			[ $this, 'render' ]
-		);
-
-		if ( is_string( $hook ) ) {
-			add_action( 'load-' . $hook, [ $this, 'handle' ] );
-		}
-	}
-
-	/**
-	 * The builder's, the fields' and the screens' assets, on this page.
-	 *
-	 * @param string $hook The screen's hook.
-	 *
-	 * @return void
-	 * @since 1.0.0
-	 */
-	public function enqueue( $hook ): void {
-		if ( ! Page::is( (string) $hook, $this->slug() ) ) {
-			return;
-		}
-
-		$ruleset = $this->ruleset;
+	public static function enqueue( string $ruleset ): void {
+		wp_enqueue_script( 'postbox' );
 
 		if ( '' !== $ruleset::condition_set() ) {
 			$ruleset::register_conditions();
 			Conditions::enqueue_editor( $ruleset::condition_set() );
 		}
 
-		( new FieldAssets() )->enqueue( $this->fields( [] )->dependencies() );
 		Page::styles();
-	}
-
-	/**
-	 * Save the form, before the page is drawn.
-	 *
-	 * @return void
-	 * @since 1.0.0
-	 */
-	public function handle(): void {
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- only whether the form was sent; check_admin_referer() follows.
-		if ( ! isset( $_POST[ $this->prefix() ] ) ) {
-			return;
-		}
-
-		check_admin_referer( $this->nonce() );
-
-		if ( ! current_user_can( $this->capability() ) ) {
-			wp_die( esc_html( $this->label( 'not_allowed' ) ), 403 );
-		}
-
-		$ruleset = $this->ruleset;
-		$input   = $this->input();
-		$saved   = $ruleset::save( $input, self::id() );
-
-		if ( is_wp_error( $saved ) ) {
-			$this->error = $saved;
-			$this->typed = $input;
-
-			return;
-		}
-
-		wp_safe_redirect( add_query_arg( 'saved', '1', $this->url( $saved ) ) );
-		exit;
+		Page::script();
 	}
 
 	/**
 	 * Draw the page.
 	 *
+	 * @param array<string, mixed> $args {
+	 *     @type string   $heading The page's heading: "Add Fee Rule".
+	 *     @type array    $back    { label, url } -- the link beside the heading.
+	 *     @type string   $action  Where the form posts; '' for this page.
+	 *     @type callable $hidden  `(): void` -- the form's hidden inputs (its action and nonce).
+	 *     @type array    $title   { name, value, label, placeholder } -- the name, as the big title.
+	 *     @type array    $main    Boxes down the main column: id => { title, render: `(): void` }.
+	 *     @type array    $side    Boxes down the side, under Save: id => { title, render }.
+	 *     @type array    $save    The Save box: { title, status: `(): void`, submit, delete: { url, label, confirm } }.
+	 * }
+	 *
 	 * @return void
 	 * @since 1.0.0
 	 */
-	public function render(): void {
-		$ruleset = $this->ruleset;
-		$id      = self::id();
-		$rule    = $id > 0 ? $ruleset::get( $id ) : null;
-
-		if ( $id > 0 && null === $rule ) {
-			wp_die( esc_html( $this->label( 'gone' ) ) );
-		}
-
-		$values = $this->typed ?? ( $rule ?? $ruleset::blank() )->to_array();
-		$class  = get_class( $ruleset::blank() );
-		$check  = $class::from_row( array_merge( $ruleset::blank()->to_array(), $values ) );
-		$list   = Page::url( $this->parent(), (string) ( $this->args['list'] ?? '' ) );
+	public static function render( array $args ): void {
+		$title = (array) ( $args['title'] ?? [] );
+		$back  = (array) ( $args['back'] ?? [] );
+		$save  = (array) ( $args['save'] ?? [] );
+		$page  = self::screen();
 		?>
 		<div class="wrap rules-editor">
-			<h1 class="wp-heading-inline"><?php echo esc_html( null === $rule ? $this->label( 'add_title' ) : $this->label( 'edit_title' ) ); ?></h1>
-			<a href="<?php echo esc_url( $list ); ?>" class="page-title-action"><?php echo esc_html( $this->label( 'back' ) ); ?></a>
+			<h1 class="wp-heading-inline"><?php echo esc_html( (string) ( $args['heading'] ?? '' ) ); ?></h1>
+			<?php if ( ! empty( $back['url'] ) ) : ?>
+				<a href="<?php echo esc_url( (string) $back['url'] ); ?>" class="page-title-action"><?php echo esc_html( (string) ( $back['label'] ?? '' ) ); ?></a>
+			<?php endif; ?>
 			<hr class="wp-header-end">
 
-			<?php $this->notices( $check ); ?>
+			<form method="post" action="<?php echo esc_url( (string) ( $args['action'] ?? '' ) ); ?>" id="post" class="rules-editor__form">
+				<?php
+				if ( isset( $args['hidden'] ) ) {
+					call_user_func( $args['hidden'] );
+				}
 
-			<form method="post" action="<?php echo esc_url( $this->url( $id ) ); ?>" class="rules-editor__form">
-				<?php wp_nonce_field( $this->nonce() ); ?>
+				// Remembers which boxes a person folded (postbox.js).
+				wp_nonce_field( 'closedpostboxes', 'closedpostboxesnonce', false );
+				?>
+				<div id="poststuff">
+					<div id="post-body" class="metabox-holder columns-2">
+						<div id="post-body-content">
+							<div id="titlediv">
+								<div id="titlewrap">
+									<label class="screen-reader-text" id="title-prompt-text" for="title"><?php echo esc_html( (string) ( $title['label'] ?? '' ) ); ?></label>
+									<input type="text" name="<?php echo esc_attr( (string) ( $title['name'] ?? 'name' ) ); ?>" size="30" value="<?php echo esc_attr( (string) ( $title['value'] ?? '' ) ); ?>" id="title" spellcheck="true" autocomplete="off" required maxlength="200" placeholder="<?php echo esc_attr( (string) ( $title['placeholder'] ?? '' ) ); ?>" />
+								</div>
+							</div>
+						</div>
 
-				<div class="rules-card">
-					<h2><?php echo esc_html( $this->label( 'details' ) ); ?></h2>
-					<?php echo $this->fields( $values )->render(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the fields package escapes what it draws. ?>
-				</div>
+						<div id="postbox-container-1" class="postbox-container">
+							<?php
+							self::box( 'submitdiv', (string) ( $save['title'] ?? __( 'Save', 'sugarcommerce' ) ), static fn() => self::save_box( $save ), $page );
 
-				<?php if ( '' !== $ruleset::condition_set() ) : ?>
-					<?php $ruleset::register_conditions(); ?>
-					<div class="rules-card">
-						<h2><?php echo esc_html( $this->label( 'conditions' ) ); ?></h2>
-						<?php Conditions::editor( $ruleset::condition_set(), Values::groups( $values['conditions'] ?? [] ) ); ?>
+							foreach ( (array) ( $args['side'] ?? [] ) as $id => $box ) {
+								self::box( (string) $id, (string) $box['title'], $box['render'], $page );
+							}
+							?>
+						</div>
+
+						<div id="postbox-container-2" class="postbox-container">
+							<?php
+							foreach ( (array) ( $args['main'] ?? [] ) as $id => $box ) {
+								self::box( (string) $id, (string) $box['title'], $box['render'], $page );
+							}
+							?>
+						</div>
 					</div>
-				<?php endif; ?>
-
-				<p class="submit">
-					<?php submit_button( null === $rule ? $this->label( 'add' ) : $this->label( 'save' ), 'primary', 'submit', false ); ?>
-					<?php foreach ( (array) ( $this->args['buttons'] ?? [] ) as $label => $url ) : ?>
-						<a class="button" href="<?php echo esc_url( (string) $url ); ?>"><?php echo esc_html( (string) $label ); ?></a>
-					<?php endforeach; ?>
-				</p>
+					<br class="clear" />
+				</div>
 			</form>
+		</div>
+		<script>
+			jQuery( function () {
+				if ( window.postboxes ) {
+					window.postboxes.add_postbox_toggles( <?php echo wp_json_encode( $page ); ?> );
+				}
+			} );
+		</script>
+		<?php
+	}
+
+	/**
+	 * A box's render callable: the conditions builder with the rule's groups.
+	 *
+	 * @param class-string<Ruleset> $ruleset The rule type's service.
+	 * @param mixed                 $groups  The rule's conditions (or what was typed).
+	 *
+	 * @return callable
+	 * @since 1.0.0
+	 */
+	public static function conditions_box( string $ruleset, mixed $groups ): callable {
+		return static function () use ( $ruleset, $groups ): void {
+			$ruleset::register_conditions();
+			Conditions::editor( $ruleset::condition_set(), Values::groups( $groups ) );
+		};
+	}
+
+	/**
+	 * The conditions as posted, as Ruleset::save() takes them: as typed, so
+	 * a refusal draws them again rather than saving fewer than were built.
+	 *
+	 * @param class-string<Ruleset> $ruleset The rule type's service.
+	 *
+	 * @return array|null Null when the form had no builder.
+	 * @since 1.0.0
+	 */
+	public static function posted_conditions( string $ruleset ): ?array {
+		if ( '' === $ruleset::condition_set() ) {
+			return null;
+		}
+
+		$ruleset::register_conditions();
+
+		return Conditions::submitted( $ruleset::condition_set() );
+	}
+
+	/**
+	 * One box, folded if the person folded it last time.
+	 *
+	 * @param string   $id     Its id.
+	 * @param string   $title  Its heading.
+	 * @param callable $render Draws what is in it.
+	 * @param string   $page   The screen, for who folded what.
+	 *
+	 * @return void
+	 * @since 1.0.0
+	 */
+	private static function box( string $id, string $title, callable $render, string $page ): void {
+		$closed = in_array( $id, self::closed( $page ), true ) ? ' closed' : '';
+		?>
+		<div id="<?php echo esc_attr( $id ); ?>" class="postbox<?php echo esc_attr( $closed ); ?>">
+			<div class="postbox-header">
+				<h2 class="hndle"><?php echo esc_html( $title ); ?></h2>
+				<div class="handle-actions hide-if-no-js">
+					<button type="button" class="handlediv" aria-expanded="<?php echo '' === $closed ? 'true' : 'false'; ?>">
+						<span class="screen-reader-text">
+							<?php
+							/* translators: %s: a box's heading. */
+							echo esc_html( sprintf( __( 'Toggle panel: %s', 'sugarcommerce' ), $title ) );
+							?>
+						</span>
+						<span class="toggle-indicator" aria-hidden="true"></span>
+					</button>
+				</div>
+			</div>
+			<div class="inside">
+				<?php call_user_func( $render ); ?>
+			</div>
 		</div>
 		<?php
 	}
 
 	/**
-	 * The fields, as they are drawn and read.
+	 * The Save box: on or off, Save, and Delete for a saved rule -- the
+	 * post editor's Publish box without drafts or visibility.
 	 *
-	 * @param array<string, mixed> $values The rule's values.
-	 *
-	 * @return FieldSet
-	 * @since 1.0.0
-	 */
-	public function fields( array $values ): FieldSet {
-		$values['status'] = Rule::INACTIVE === ( $values['status'] ?? Rule::ACTIVE ) ? 0 : 1;
-
-		if ( isset( $this->args['display'] ) ) {
-			$values = (array) call_user_func( $this->args['display'], $values );
-		}
-
-		return new FieldSet( (array) call_user_func( $this->args['fields'] ), new ArrayContext( $values ), $this->prefix() );
-	}
-
-	/**
-	 * Warnings above the form: the last save worked, why one was refused,
-	 * and the plugin's own.
-	 *
-	 * @param Rule $rule The rule as it stands on the form.
+	 * @param array<string, mixed> $save { status, submit, delete: { url, label, confirm } }.
 	 *
 	 * @return void
 	 * @since 1.0.0
 	 */
-	private function notices( Rule $rule ): void {
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only says the last save worked.
-		if ( isset( $_GET['saved'] ) && null === $this->error ) {
-			wp_admin_notice(
-				esc_html( $this->label( 'saved' ) ),
-				[
-					'type'        => 'success',
-					'dismissible' => true,
-				]
-			);
-		}
-
-		if ( null !== $this->error ) {
-			wp_admin_notice( esc_html( $this->error->get_error_message() ), [ 'type' => 'error' ] );
-		}
-
-		if ( isset( $this->args['notices'] ) ) {
-			call_user_func( $this->args['notices'], $rule );
-		}
+	private static function save_box( array $save ): void {
+		$delete = (array) ( $save['delete'] ?? [] );
+		?>
+		<div class="submitbox" id="submitpost">
+			<?php if ( isset( $save['status'] ) ) : ?>
+				<div id="minor-publishing">
+					<div class="misc-pub-section rules-editor__status">
+						<?php call_user_func( $save['status'] ); ?>
+					</div>
+				</div>
+			<?php endif; ?>
+			<div id="major-publishing-actions">
+				<?php if ( ! empty( $delete['url'] ) ) : ?>
+					<div id="delete-action">
+						<a class="submitdelete deletion" href="<?php echo esc_url( (string) $delete['url'] ); ?>" data-rules-confirm="<?php echo esc_attr( (string) ( $delete['confirm'] ?? '' ) ); ?>"><?php echo esc_html( (string) ( $delete['label'] ?? __( 'Delete', 'sugarcommerce' ) ) ); ?></a>
+					</div>
+				<?php endif; ?>
+				<div id="publishing-action">
+					<?php submit_button( (string) ( $save['submit'] ?? __( 'Save', 'sugarcommerce' ) ), 'primary large', 'save', false ); ?>
+				</div>
+				<div class="clear"></div>
+			</div>
+		</div>
+		<?php
 	}
 
 	/**
-	 * The form's values, as Ruleset::save() takes them.
+	 * The boxes a person folded on this screen.
 	 *
-	 * @return array<string, mixed>
+	 * @param string $page The screen.
+	 *
+	 * @return string[]
 	 * @since 1.0.0
 	 */
-	private function input(): array {
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- handle() checked the nonce; FieldSet::sanitize() unslashes and cleans each field.
-		$posted = isset( $_POST[ $this->prefix() ] ) && is_array( $_POST[ $this->prefix() ] ) ? $_POST[ $this->prefix() ] : [];
-		$values = $this->fields( [] )->sanitize( $posted );
+	private static function closed( string $page ): array {
+		$closed = get_user_option( 'closedpostboxes_' . $page );
 
-		$values['status'] = empty( $values['status'] ) ? Rule::INACTIVE : Rule::ACTIVE;
-
-		if ( isset( $this->args['input'] ) ) {
-			$values = (array) call_user_func( $this->args['input'], $values );
-		}
-
-		$ruleset = $this->ruleset;
-
-		if ( '' !== $ruleset::condition_set() ) {
-			$ruleset::register_conditions();
-			// As typed: Ruleset::save() sanitizes them, and refuses -- with
-			// the reason on this screen and the rows drawn again -- rather
-			// than saving fewer conditions than the owner built.
-			$submitted = Conditions::submitted( $ruleset::condition_set() );
-
-			if ( null !== $submitted ) {
-				$values['conditions'] = $submitted;
-			}
-		}
-
-		return $values;
+		return is_array( $closed ) ? array_map( 'strval', $closed ) : [];
 	}
 
 	/**
-	 * One of the page's words.
-	 *
-	 * @param string $key Its key.
+	 * The screen's id, as postbox.js saves folded boxes under it.
 	 *
 	 * @return string
 	 * @since 1.0.0
 	 */
-	private function label( string $key ): string {
-		$defaults = [
-			'menu'        => __( 'Edit Rule', 'sugarcommerce' ),
-			'add_title'   => __( 'Add Rule', 'sugarcommerce' ),
-			'edit_title'  => __( 'Edit Rule', 'sugarcommerce' ),
-			'back'        => __( 'Back to Rules', 'sugarcommerce' ),
-			'add'         => __( 'Add Rule', 'sugarcommerce' ),
-			'save'        => __( 'Save Rule', 'sugarcommerce' ),
-			'saved'       => __( 'Rule saved.', 'sugarcommerce' ),
-			'gone'        => __( 'That rule no longer exists.', 'sugarcommerce' ),
-			'not_allowed' => __( 'You are not allowed to change rules.', 'sugarcommerce' ),
-			'details'     => __( 'The rule', 'sugarcommerce' ),
-			'conditions'  => __( 'When it applies', 'sugarcommerce' ),
-		];
+	private static function screen(): string {
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
 
-		return (string) ( ( (array) ( $this->args['labels'] ?? [] ) )[ $key ] ?? $defaults[ $key ] ?? '' );
-	}
-
-	/**
-	 * The page.
-	 *
-	 * @return string
-	 * @since 1.0.0
-	 */
-	public function slug(): string {
-		return (string) $this->args['slug'];
-	}
-
-	/**
-	 * The menu it hangs off.
-	 *
-	 * @return string
-	 * @since 1.0.0
-	 */
-	private function parent(): string {
-		return (string) ( $this->args['parent'] ?? 'options-general.php' );
-	}
-
-	/**
-	 * Who may change rules.
-	 *
-	 * @return string
-	 * @since 1.0.0
-	 */
-	private function capability(): string {
-		return (string) ( $this->args['capability'] ?? 'manage_options' );
-	}
-
-	/**
-	 * The form's field prefix.
-	 *
-	 * @return string
-	 * @since 1.0.0
-	 */
-	private function prefix(): string {
-		return (string) ( $this->args['prefix'] ?? 'rule' );
-	}
-
-	/**
-	 * The nonce's action.
-	 *
-	 * @return string
-	 * @since 1.0.0
-	 */
-	private function nonce(): string {
-		return (string) ( $this->args['nonce'] ?? $this->prefix() . '_save' );
-	}
-
-	/**
-	 * The rule asked for.
-	 *
-	 * @return int
-	 * @since 1.0.0
-	 */
-	private static function id(): int {
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- which rule to show; saving checks its own nonce.
-		return isset( $_GET['rule'] ) ? absint( wp_unslash( $_GET['rule'] ) ) : 0;
+		return null === $screen ? 'rules-editor' : (string) $screen->id;
 	}
 }

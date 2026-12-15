@@ -9,10 +9,12 @@ rules -- so a plugin writes only what its rules do.
 A plugin whose shop owner builds rules ends up writing the same things
 each time: a table of rules kept in the owner's order, switched on and off,
 with a first and last day, copied, imported and exported; a list with a
-switch on every row and drag to reorder; an editor with a conditions
-builder; a page that says which rules would apply and why; and abilities
-so an assistant, the REST API and WP-CLI can do all of it. This is that,
-on sugarcommerce/conditions, fields and tables.
+switch on every row and drag to reorder; a short table of the first rules
+for a settings screen; an editor with a conditions builder; a page that
+says which rules would apply and why; and abilities so an assistant, the
+REST API and WP-CLI can do all of it. This is that, on
+sugarcommerce/conditions and tables. The forms' controls are the shop's
+own (EDD's, say): the plugin draws them into the frames here.
 
 A plugin declares its rule's own fields, where it keeps them, the
 conditions its rules can ask about, what a rule does when it applies, and
@@ -29,7 +31,10 @@ WooCommerce in here.
 * Refuse a rule with the field to fix: name, dates, unknown conditions, the plugin's own fields
 * Judge rules against anything -- a cart, a sale, a referral -- and get a verdict for each with its reason and every condition's answer
 * Combine rules that match: every one, the first, the largest or the smallest, in buckets of your own
-* Draw the list, the editor and the test page from a description
+* Draw the list from a description, kept out of the menu if you like, lighting another item
+* Draw a settings table of the first rules in the order they are checked, with a link to the rest
+* Draw the editor as WordPress draws a post -- big title, boxes, a Save box with on or off and Delete -- with the conditions builder as a box
+* Draw a test's answer: totals, and each rule applied or not, why, and every condition's answer
 * Register list, get, create, update, switch, copy, reorder, delete and list-conditions abilities
 
 ## Installation
@@ -114,10 +119,16 @@ $verdicts = Evaluator::evaluate(
 );
 ```
 
-The screens are each one object -- `new ListTable( CommissionRates::class,
-[ 'id', 'slug', 'parent', 'columns', 'labels', 'editor_url', … ] )`,
-`new Editor( … )` with the form's fields, `new Preview( … )` with the test
--- with `->hooks()` on `init`. `export()` and `import( $row )` give the
+The list is one object -- `new ListTable( CommissionRates::class,
+[ 'id', 'slug', 'parent', 'menu', 'columns', 'labels', 'editor_url', … ] )`
+with `->hooks()` on `init`. `Summary::render( CommissionRates::class, [
+'columns', 'buttons', 'list_url', … ] )` draws the settings table,
+`Editor::render( [ 'title', 'main', 'side', 'save', … ] )` the editor's
+frame around the plugin's boxes (`Editor::conditions_box()` is the
+builder; `Editor::posted_conditions()` reads it back as typed), and
+`Verdicts::render( $result, [ 'totals', 'amount', 'badge', … ] )` a test's
+answer under the plugin's own form. `Page::hidden()` keeps a screen out of
+the menu and lights another item. `export()` and `import( $row )` give the
 shop's own CSV tools their rows. The abilities are
 `Abilities::rules( CommissionRates::class, [ 'schema' => … ] ) +
 Abilities::conditions( CommissionRates::class )`, handed to

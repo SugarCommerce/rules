@@ -1,6 +1,6 @@
 {
   "name": "sugarcommerce/rules",
-  "description": "The rules screens and service every \"when the cart matches, do this\" plugin builds again: stored rules in the owner's order, switched on and off, scheduled, copied, imported and exported through the service, a list, an editor with a conditions builder, a test page that says why each rule did or did not apply, and abilities for the REST API and WP-CLI.",
+  "description": "The rules screens and service every \"when the cart matches, do this\" plugin builds again: stored rules in the owner's order, switched on and off, scheduled, copied, imported and exported through the service, a list, a settings table, an editor frame with a conditions builder, a test's answer that says why each rule did or did not apply, and abilities for the REST API and WP-CLI.",
   "homepage": "https://github.com/sugarcommerce/rules",
   "type": "library",
   "license": "GPL-2.0-or-later",
@@ -24,7 +24,6 @@
     "php": ">=8.3",
     "sugarcommerce/conditions": "dev-main",
     "sugarcommerce/dates": "dev-main",
-    "sugarcommerce/fields": "dev-main",
     "sugarcommerce/plugin": "dev-main",
     "sugarcommerce/tables": "dev-main",
     "sugarcommerce/text": "dev-main"

@@ -1,8 +1,11 @@
 /**
- * sugarcommerce/rules: the list, the editor and the test page.
+ * sugarcommerce/rules: the list, the settings table, the editor and a
+ * test's answer.
  *
  * In WordPress's own admin colours and sizes, so a rule type's screens
- * look like the rest of wp-admin.
+ * look like the rest of wp-admin. The editor is WordPress's post editor
+ * (#poststuff, postboxes); what is here only fits the conditions builder
+ * and the shop's controls into its boxes.
  */
 
 /* The list: what a rule is, under its name. */
@@ -13,139 +16,287 @@
 	margin-top: 2px;
 }
 
-/* The editor and the test: white cards on the admin's grey. */
-.rules-card {
-	background: #fff;
-	border: 1px solid #c3c4c7;
-	border-radius: 4px;
-	padding: 4px 20px 16px;
-	margin: 16px 0;
-	max-width: 960px;
-	box-sizing: border-box;
+/* Parts shown only for some choices (rules.js). */
+[data-rules-show][hidden],
+[data-rules-quantities][hidden] {
+	display: none !important;
 }
 
-.rules-card > h2 {
-	font-size: 14px;
-	margin: 16px 0 8px;
+/* The settings table: the row's whole width, no label beside it. The
+   section's other settings keep their label beside them: the form's rows
+   are laid out as flex rows, so the table's row is not held to the
+   label's column. */
+.form-table:has(> tbody > .rules-summary-row),
+.form-table:has(> tbody > .rules-summary-row) > tbody {
+	display: block;
 }
 
-.rules-editor .submit .button {
-	margin-inline-start: 8px;
+.form-table:has(> tbody > .rules-summary-row) > tbody > tr {
+	display: flex;
+	flex-wrap: wrap;
 }
 
-/* The test: the form beside the answer where there is room. */
-.rules-preview__intro {
-	max-width: 720px;
+.form-table:has(> tbody > .rules-summary-row) > tbody > tr > th {
+	flex: 0 0 200px;
 }
 
-.rules-preview__layout {
-	display: grid;
-	grid-template-columns: minmax(0, 1fr);
-	gap: 16px;
-	align-items: start;
+.form-table:has(> tbody > .rules-summary-row) > tbody > tr > td {
+	flex: 1 1 0;
+	min-width: 0;
 }
 
-@media (min-width: 1200px) {
-	.rules-preview__layout {
-		grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+.form-table .rules-summary-row > th {
+	display: none;
+}
+
+.form-table .rules-summary-row > td {
+	padding-right: 0;
+	padding-left: 0;
+}
+
+@media screen and (max-width: 782px) {
+	.form-table:has(> tbody > .rules-summary-row) > tbody > tr > th,
+	.form-table:has(> tbody > .rules-summary-row) > tbody > tr > td {
+		flex-basis: 100%;
 	}
 }
 
-.rules-preview__layout .rules-card {
+.rules-summary__head {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px 24px;
+	align-items: center;
+	justify-content: space-between;
+	margin-bottom: 12px;
+}
+
+.rules-summary__intro {
+	flex: 1 1 24rem;
+	max-width: 48rem;
+	margin: 0 !important;
+}
+
+.rules-summary__buttons {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.rules-summary__empty {
 	margin: 0;
-	max-width: none;
-}
-
-.rules-preview__result {
-	background: #fff;
+	padding: 24px;
 	border: 1px solid #c3c4c7;
-	border-radius: 4px;
-	padding: 4px 20px 16px;
+	background: #fff;
+	text-align: center;
 }
 
-.rules-preview__result > h2 {
+/* The settings form's own rules (.form-table th and td) reach the table's
+   cells: give them back the list table's. */
+.form-table .rules-summary__table th,
+.form-table .rules-summary__table td {
+	display: table-cell;
+	width: auto;
+	padding: 8px 10px;
+	font-weight: 400;
+	line-height: 1.5;
+	vertical-align: top;
+}
+
+.form-table .rules-summary__table .column-name {
+	width: 28%;
+}
+
+.form-table .rules-summary__table .column-state {
+	width: 9rem;
+}
+
+.rules-summary__more {
+	margin: 8px 0 0 !important;
+}
+
+/* On a phone: each row's cells one under another, each named. */
+@media screen and (max-width: 782px) {
+	.form-table .rules-summary__table thead {
+		display: none;
+	}
+
+	.form-table .rules-summary__table,
+	.form-table .rules-summary__table tbody,
+	.form-table .rules-summary__table tr {
+		display: block;
+		width: 100%;
+	}
+
+	.form-table .rules-summary__table td {
+		display: block;
+		width: auto !important;
+		padding: 4px 12px;
+	}
+
+	.form-table .rules-summary__table td.column-name {
+		padding-top: 10px;
+	}
+
+	.form-table .rules-summary__table td:last-child {
+		padding-bottom: 10px;
+	}
+
+	.form-table .rules-summary__table td:not(.column-name)::before {
+		content: attr(data-colname) ": ";
+		font-weight: 600;
+		color: #646970;
+	}
+}
+
+/* The editor: the shop's controls in a box, one under another. */
+.rules-editor .postbox:not(#submitdiv) .inside > :first-child {
+	margin-top: 12px;
+}
+
+.rules-editor .postbox:not(#submitdiv) .inside > :last-child {
+	margin-bottom: 12px;
+}
+
+.rules-editor #post-body-content {
+	margin-bottom: 20px;
+}
+
+.rules-editor__status {
+	padding: 12px 10px !important;
+}
+
+/* A test's answer. */
+.rules-verdicts__heading {
+	margin: 0 0 12px;
 	font-size: 14px;
-	margin: 16px 0 8px;
 }
 
-.rules-preview .rules-preview__totals {
+.rules-verdicts__empty,
+.rules-verdicts__error {
+	margin: 0;
+	color: #50575e;
+}
+
+.rules-verdicts__error {
+	color: #b32d2e;
+}
+
+table.widefat.rules-verdicts__totals {
 	border: 0;
 	box-shadow: none;
 }
 
-.rules-preview .rules-preview__totals th,
-.rules-preview .rules-preview__totals td {
+.rules-verdicts__totals th,
+.rules-verdicts__totals td {
 	padding: 6px 0;
 }
 
-.rules-preview .rules-preview__totals td {
+.rules-verdicts__totals td {
 	text-align: end;
 	font-variant-numeric: tabular-nums;
 }
 
-.rules-preview__total th,
-.rules-preview__total td {
+.rules-verdicts__total th,
+.rules-verdicts__total td {
 	border-top: 1px solid #dcdcde;
 	font-weight: 600;
 }
 
-.rules-preview__rules {
+.rules-verdicts__rules {
 	list-style: none;
 	margin: 16px 0 0;
 	padding: 0;
 }
 
-.rules-preview__rule {
-	border-top: 1px solid #f0f0f1;
-	padding: 10px 0 10px 12px;
-	border-inline-start: 3px solid #dcdcde;
+.rules-verdicts__rule {
 	margin: 0;
+	padding: 12px 0;
+	border-top: 1px solid #f0f0f1;
 }
 
-.rules-preview__rule.is-applied {
-	border-inline-start-color: #00a32a;
+.rules-verdicts__rule.is-focused {
+	margin: 0 -12px;
+	padding: 12px;
+	border-radius: 4px;
+	background: #f0f6fc;
 }
 
-.rules-preview__rule-head {
+.rules-verdicts__rule-head {
 	display: flex;
-	justify-content: space-between;
-	gap: 12px;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px 10px;
 }
 
-.rules-preview__amount {
+.rules-verdicts__name {
+	font-weight: 600;
+}
+
+.rules-verdicts__amount {
+	margin-inline-start: auto;
 	font-variant-numeric: tabular-nums;
 	white-space: nowrap;
 }
 
-.rules-preview__reason {
+.rules-verdicts__reason {
 	margin: 4px 0 0;
 	color: #50575e;
 }
 
-.rules-preview__checks {
+.rules-verdicts__checks {
 	margin: 6px 0 0;
 	padding: 0;
 	list-style: none;
 	font-size: 12px;
 }
 
-.rules-preview__checks li {
+.rules-verdicts__checks li {
 	margin: 2px 0;
 }
 
-.rules-preview__checks .is-met {
+.rules-verdicts__checks .is-met {
 	color: #007017;
 }
 
-.rules-preview__checks .is-unmet {
+.rules-verdicts__checks .is-unmet {
 	color: #b32d2e;
 }
 
-.rules-preview__checks .is-unknown {
+.rules-verdicts__checks .is-unknown {
 	color: #646970;
 }
 
-.rules-preview__checks .rules-meta {
+.rules-verdicts__checks .rules-meta {
 	display: inline;
 	margin-inline-start: 4px;
+}
+
+/* A number for each chosen product (rules.js). */
+.rules-quantities {
+	margin: 8px 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.rules-quantities li {
+	margin: 0 0 6px;
+}
+
+.rules-quantities label {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	max-width: 25rem;
+}
+
+.rules-quantities input[type="number"] {
+	flex: 0 0 5rem;
+	width: 5rem;
+}
+
+.rules-quantities__name {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }

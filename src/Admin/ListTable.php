@@ -42,6 +42,8 @@ final class ListTable {
 	 *     @type string   $id          The table's id.
 	 *     @type string   $parent      The menu it hangs off.
 	 *     @type string   $slug        Its page.
+	 *     @type string   $menu        Keep the list out of the menu and light this item
+	 *                                 instead (a page slug, such as the shop's settings).
 	 *     @type string   $capability  Who may see and change it.
 	 *     @type callable $editor_url  `( int $id ): string` -- the editor; 0 to add a rule.
 	 *     @type array    $labels      sugarcommerce/tables' labels, and `page_title`, `menu_title`.
@@ -66,6 +68,11 @@ final class ListTable {
 	 */
 	public function hooks(): void {
 		add_action( 'init', [ $this, 'register' ] );
+
+		if ( '' !== (string) ( $this->args['menu'] ?? '' ) ) {
+			Page::hidden( $this->parent(), $this->slug(), (string) $this->args['menu'] );
+		}
+
 		add_action(
 			'admin_enqueue_scripts',
 			function ( $hook ): void {
