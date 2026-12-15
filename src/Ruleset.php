@@ -475,7 +475,21 @@ abstract class Ruleset {
 
 		foreach ( array_merge( static::lists(), [ 'conditions' ] ) as $list ) {
 			if ( isset( $row[ $list ] ) && is_string( $row[ $list ] ) ) {
-				$decoded      = json_decode( $row[ $list ], true );
+				$decoded = json_decode( $row[ $list ], true );
+
+				// Conditions that cannot be read are refused, not read as none:
+				// none is a rule that applies to every sale.
+				if ( 'conditions' === $list && ! is_array( $decoded ) && '' !== trim( $row[ $list ] ) ) {
+					return static::error(
+						'invalid',
+						static::words()['conditions_unreadable'],
+						[
+							'status' => 400,
+							'field'  => 'conditions',
+						]
+					);
+				}
+
 				$row[ $list ] = is_array( $decoded ) ? $decoded : ( 'conditions' === $list ? [] : Values::ids( $row[ $list ] ) );
 			}
 		}
@@ -625,9 +639,8 @@ abstract class Ruleset {
 				'name_required'      => __( 'Give the rule a name.', 'sugarcommerce' ),
 				'dates'              => __( 'Dates are days on the calendar, such as 2027-01-31.', 'sugarcommerce' ),
 				'date_order'         => __( 'The end date has to be on or after the start date.', 'sugarcommerce' ),
-				/* translators: %s: a condition's id. */
-				'no_condition'       => __( 'There is no condition called "%s".', 'sugarcommerce' ),
 				'choices'            => __( 'Some of the rule\'s choices are not ones it offers.', 'sugarcommerce' ),
+				'conditions_unreadable' => __( 'The conditions column is not conditions as an export writes them (JSON).', 'sugarcommerce' ),
 				/* translators: %s: the copied rule's name. */
 				'copy'               => __( '%s (copy)', 'sugarcommerce' ),
 				'reason_applied'     => __( 'Applied: its conditions match.', 'sugarcommerce' ),
@@ -784,6 +797,11 @@ abstract class Ruleset {
 	/**
 	 * Condition groups, checked against the conditions the builder offers.
 	 *
+	 * Refused, never trimmed: a condition the set does not offer (an add-on's,
+	 * switched off), a comparison it does not have or a value it cannot use
+	 * is a WP_Error naming the group and condition. Dropping one emptied its
+	 * group, and a rule left with no conditions applies to every sale.
+	 *
 	 * @param mixed $groups Groups as the builder saves them, or as JSON.
 	 *
 	 * @return array|WP_Error
@@ -798,19 +816,9 @@ abstract class Ruleset {
 
 		static::register_conditions();
 
-		$offered = Registry::get_conditions( static::condition_set() );
+		$sanitized = Sanitizer::sanitize_conditions( $groups, Registry::get_conditions( static::condition_set() ) );
 
-		foreach ( $groups as $group ) {
-			foreach ( $group['rules'] as $condition ) {
-				$id = (string) ( $condition['condition'] ?? '' );
-
-				if ( ! isset( $offered[ $id ] ) ) {
-					return new WP_Error( 'conditions', sprintf( static::words()['no_condition'], $id ) );
-				}
-			}
-		}
-
-		return Values::groups( Sanitizer::sanitize_conditions( $groups, $offered ) );
+		return is_wp_error( $sanitized ) ? $sanitized : Values::groups( $sanitized );
 	}
 
 	/**

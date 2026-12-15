@@ -307,7 +307,14 @@ final class Editor {
 
 		if ( '' !== $ruleset::condition_set() ) {
 			$ruleset::register_conditions();
-			$values['conditions'] = Conditions::posted( $ruleset::condition_set() ) ?? [];
+			// As typed: Ruleset::save() sanitizes them, and refuses -- with
+			// the reason on this screen and the rows drawn again -- rather
+			// than saving fewer conditions than the owner built.
+			$submitted = Conditions::submitted( $ruleset::condition_set() );
+
+			if ( null !== $submitted ) {
+				$values['conditions'] = $submitted;
+			}
 		}
 
 		return $values;

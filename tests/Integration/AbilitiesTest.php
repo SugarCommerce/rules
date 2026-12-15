@@ -113,6 +113,23 @@ final class AbilitiesTest extends WP_UnitTestCase {
 		$this->assertSame( 'prizes_invalid', $this->run_ability( 'create-rule', [ 'name' => 'No points' ] )->get_error_code() );
 	}
 
+	public function test_a_condition_that_cannot_be_kept_is_refused(): void {
+		$refused = $this->run_ability(
+			'create-rule',
+			[
+				'name'       => 'Gold',
+				'points'     => 5,
+				'conditions' => [ [ 'rules' => [ [ 'condition' => 'total', 'operator' => 'roughly', 'value' => 5 ] ] ] ],
+			]
+		);
+
+		$this->assertWPError( $refused );
+		$this->assertSame( 400, $refused->get_error_data()['status'] );
+		$this->assertSame( 'conditions', $refused->get_error_data()['field'] );
+		$this->assertStringContainsString( '"Total" cannot be compared with "roughly"', $refused->get_error_message() );
+		$this->assertSame( [], Prizes::all() );
+	}
+
 	public function test_list_conditions_reads_the_set(): void {
 		$conditions = $this->run_ability( 'list-conditions' )['conditions'];
 

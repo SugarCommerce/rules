@@ -9,6 +9,7 @@ declare( strict_types=1 );
 
 namespace SugarCommerce\Rules\Tests\Integration;
 
+use SugarCommerce\Conditions\Admin\Editor as ConditionsEditor;
 use SugarCommerce\Rules\Admin\Editor;
 use SugarCommerce\Rules\Admin\ListTable;
 use SugarCommerce\Rules\Admin\Preview;
@@ -231,6 +232,43 @@ final class ScreensTest extends WP_UnitTestCase {
 		$saved = Prizes::all()[0];
 
 		$this->assertSame( [ 'Typed', 7, 'gold', Rule::ACTIVE ], [ $saved->name, $saved->points, $saved->tier, $saved->status ] );
+	}
+
+	public function test_the_editor_refuses_a_condition_it_cannot_keep_and_draws_it_again(): void {
+		$editor = $this->editor();
+
+		$_POST = wp_slash(
+			[
+				'prize'            => [
+					'name'   => 'Typed',
+					'points' => '3',
+					'status' => '1',
+				],
+				'_wpnonce'         => wp_create_nonce( 'prize_save' ),
+				'conditions_nonce' => wp_create_nonce( ConditionsEditor::nonce_action( Prizes::condition_set() ) ),
+				'_conditions'      => [
+					'g1' => [
+						'rules' => [
+							'r1' => [ 'condition' => '' ],
+							'r2' => [
+								'condition' => 'country',
+								'operator'  => 'sideways',
+								'value'     => 'Typed-GB',
+							],
+						],
+					],
+				],
+			]
+		);
+		$_REQUEST = $_POST;
+
+		$editor->handle();
+
+		$drawn = $this->drawn( [ $editor, 'render' ] );
+
+		$this->assertStringContainsString( '&quot;Country&quot; cannot be compared with &quot;sideways&quot;', $drawn );
+		$this->assertStringContainsString( 'Typed-GB', $drawn, 'The rows are drawn as typed.' );
+		$this->assertSame( [], Prizes::all() );
 	}
 
 	public function test_the_test_page_draws_each_verdict_with_its_reason_and_checks(): void {

@@ -95,7 +95,9 @@ final class RulesetTest extends WP_UnitTestCase {
 			[ [ 'points' => 0 ], 'points', 'Give it some points.' ],
 			[ [ 'date_start' => '2027-02-30' ], 'date_start', '' ],
 			[ [ 'date_start' => '2027-02-01', 'date_end' => '2027-01-01' ], 'date_end', '' ],
-			[ [ 'conditions' => $this->when( 'no_such', 'any', [ 1 ] ) ], 'conditions', 'There is no condition called "no_such".' ],
+			[ [ 'conditions' => $this->when( 'no_such', 'any', [ 1 ] ) ], 'conditions', 'The conditions were not saved. Group 1: There is no condition called "no_such". It may belong to an add-on that is switched off.' ],
+			[ [ 'conditions' => $this->when( 'total', 'roughly', 5 ) ], 'conditions', 'The conditions were not saved. Group 1: "Total" cannot be compared with "roughly".' ],
+			[ [ 'conditions' => $this->when( 'total', '>=', 'lots' ) ], 'conditions', 'The conditions were not saved. Group 1: "Total" needs a value it can compare.' ],
 			[ [ 'status' => 'paused' ], 'status', '' ],
 			[ [ 'tier' => 'bronze' ], 'status', '' ],
 			[ [ 'name' => '', 'points' => 0, 'tier' => 'bronze' ], 'name', '' ],
@@ -269,5 +271,70 @@ final class RulesetTest extends WP_UnitTestCase {
 		$this->assertSame( 'Applied, and held back to its limit.', Prizes::reason( new Verdict( $guarded, Verdict::APPLIED, [], [], true ) ) );
 		$this->assertSame( 'Not applied: it is switched off.', Prizes::reason( new Verdict( $always, Verdict::INACTIVE ) ) );
 		$this->assertSame( '', Prizes::reason( new Verdict( $always, 'a_result_of_its_own' ) ) );
+	}
+
+	/**
+	 * The regression: a group whose only condition could not be kept was
+	 * dropped, the rule saved with no conditions, and a rule with no
+	 * conditions applies every time. The save is refused instead -- through
+	 * save() and through an imported row -- and what was stored stays.
+	 */
+	public function test_a_condition_that_cannot_be_kept_refuses_the_save(): void {
+		$id = $this->add( [ 'conditions' => $this->when( 'total', '>=', 100 ) ] );
+
+		$groups = array_merge( $this->when( 'country', '==', 'GB' ), $this->when( 'total', 'roughly', 5 ) );
+
+		$this->assertSame( 'prizes_invalid', Prizes::save( [ 'conditions' => $groups ], $id )->get_error_code() );
+		$this->assertWPError( Prizes::save( [ 'name' => 'New', 'points' => 1, 'conditions' => $this->when( 'total', 'roughly', 5 ) ] ) );
+		$this->assertCount( 1, Prizes::all() );
+		$this->assertSame( '>=', Prizes::get( $id )->conditions[0]['rules'][0]['operator'] );
+
+		$row = array_combine( Prizes::columns(), Prizes::export()[1] );
+
+		$row['conditions'] = (string) wp_json_encode( $groups );
+		$refused           = Prizes::import( $row );
+
+		$this->assertWPError( $refused );
+		$this->assertStringContainsString( 'Group 2', $refused->get_error_message() );
+
+		$row['id']         = '';
+		$row['conditions'] = '{not json';
+		$refused           = Prizes::import( $row );
+
+		$this->assertWPError( $refused );
+		$this->assertSame( 'conditions', $refused->get_error_data()['field'] );
+		$this->assertCount( 1, Prizes::all() );
+		$this->assertTrue( Prizes::get( $id )->has_conditions() );
+
+		// Empty rows from the builder are no conditions, and no refusal.
+		$blank = [ [ 'rules' => [ [ 'condition' => '' ] ] ] ];
+		$this->assertSame( $id, Prizes::save( [ 'conditions' => array_merge( $blank, $this->when( 'total', '>=', 50 ) ) ], $id ) );
+		$this->assertCount( 1, Prizes::get( $id )->conditions );
+	}
+
+	/**
+	 * A stored condition the set no longer offers -- an add-on's, after the
+	 * add-on is switched off -- makes its group not match.
+	 */
+	public function test_a_stored_condition_the_set_lacks_does_not_match(): void {
+		$rule = Prize::from_row(
+			[
+				'name'       => 'Stored',
+				'status'     => Rule::ACTIVE,
+				'conditions' => [
+					[
+						'rules' => [
+							[ 'condition' => 'total', 'operator' => '>=', 'value' => 10 ],
+							[ 'condition' => 'booking_type', 'operator' => '==', 'value' => 'class' ],
+						],
+					],
+				],
+			]
+		);
+
+		[ $met, $checks ] = Prizes::judge( $rule, [ 'total' => 150 ] );
+
+		$this->assertFalse( $met );
+		$this->assertFalse( $checks[1]['met'] );
 	}
 }
