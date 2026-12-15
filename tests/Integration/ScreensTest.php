@@ -12,6 +12,7 @@ namespace SugarCommerce\Rules\Tests\Integration;
 use SugarCommerce\Conditions\Admin\Editor as ConditionsEditor;
 use SugarCommerce\Rules\Admin\Editor;
 use SugarCommerce\Rules\Admin\ListTable;
+use SugarCommerce\Rules\Admin\Page;
 use SugarCommerce\Rules\Admin\Summary;
 use SugarCommerce\Rules\Admin\Verdicts;
 use SugarCommerce\Rules\Rule;
@@ -364,5 +365,49 @@ final class ScreensTest extends WP_UnitTestCase {
 		$_GET = [ 'page' => 'elsewhere' ];
 
 		$this->assertSame( 'other', apply_filters( 'submenu_file', 'other' ) );
+	}
+
+	public function test_a_hidden_page_can_be_opened_and_is_never_drawn_in_the_menu(): void {
+		global $submenu;
+
+		require_once ABSPATH . 'wp-admin/includes/plugin.php';
+
+		wp_set_current_user( self::factory()->user->create( [ 'role' => 'administrator' ] ) );
+		add_submenu_page( 'tools.php', 'Prize', 'Prize', 'manage_options', 'prize-editor', '__return_null' );
+
+		$menu_before = $this->callbacks( 'admin_menu' );
+		$head_before = $this->callbacks( 'admin_head' );
+
+		Page::hidden( 'tools.php', 'prize-editor', '' );
+
+		$this->assertSame( $menu_before, $this->callbacks( 'admin_menu' ), 'Nothing takes it out while WordPress still checks the page exists.' );
+		$this->assertContains( 'prize-editor', array_column( $submenu['tools.php'] ?? [], 2 ) );
+
+		foreach ( array_diff_key( $this->callbacks( 'admin_head' ), $head_before ) as $callback ) {
+			call_user_func( $callback );
+		}
+
+		$this->assertNotContains( 'prize-editor', array_column( $submenu['tools.php'] ?? [], 2 ), 'Gone before the menu is drawn.' );
+	}
+
+	/**
+	 * A hook's callbacks, by their ids.
+	 *
+	 * @param string $hook The hook.
+	 *
+	 * @return array<string, callable>
+	 */
+	private function callbacks( string $hook ): array {
+		global $wp_filter;
+
+		$found = [];
+
+		foreach ( isset( $wp_filter[ $hook ] ) ? $wp_filter[ $hook ]->callbacks : [] as $priority => $callbacks ) {
+			foreach ( $callbacks as $id => $callback ) {
+				$found[ $priority . ':' . $id ] = $callback['function'];
+			}
+		}
+
+		return $found;
 	}
 }

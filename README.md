@@ -130,7 +130,8 @@ frame around the plugin's boxes (`Editor::conditions_box()` is the
 builder; `Editor::posted_conditions()` reads it back as typed), and
 `Verdicts::render( $result, [ 'totals', 'amount', 'badge', … ] )` a test's
 answer under the plugin's own form. `Page::hidden()` keeps a screen out of
-the menu and lights another item. `export()` and `import( $row )` give the
+the menu and lights another item (taken out on `admin_head`, after
+WordPress 7.2 has checked the page exists). `export()` and `import( $row )` give the
 shop's own CSV tools their rows. The abilities are
 `Abilities::rules( CommissionRates::class, [ 'schema' => … ] ) +
 Abilities::conditions( CommissionRates::class )`, handed to
