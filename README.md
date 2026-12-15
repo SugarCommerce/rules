@@ -122,7 +122,9 @@ $verdicts = Evaluator::evaluate(
 The list is one object -- `new ListTable( CommissionRates::class,
 [ 'id', 'slug', 'parent', 'menu', 'columns', 'labels', 'editor_url', … ] )`
 with `->hooks()` on `init`. `Summary::render( CommissionRates::class, [
-'columns', 'buttons', 'list_url', … ] )` draws the settings table,
+'columns', 'buttons', 'list_url', … ] )` draws the settings table (a
+full-width list table, buttons in its foot, for a hook above or below the
+settings screen's form rows; no form of its own),
 `Editor::render( [ 'title', 'main', 'side', 'save', … ] )` the editor's
 frame around the plugin's boxes (`Editor::conditions_box()` is the
 builder; `Editor::posted_conditions()` reads it back as typed), and

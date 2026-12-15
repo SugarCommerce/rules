@@ -22,58 +22,46 @@
 	display: none !important;
 }
 
-/* The settings table: the row's whole width, no label beside it. The
-   section's other settings keep their label beside them: the form's rows
-   are laid out as flex rows, so the table's row is not held to the
-   label's column. */
-.form-table:has(> tbody > .rules-summary-row),
-.form-table:has(> tbody > .rules-summary-row) > tbody {
-	display: block;
+/* The settings table: a list table the screen's whole width, above or
+   below the section's form rows; its buttons and the link to the whole
+   list in its foot. */
+.rules-summary {
+	margin: 1em 0;
+	max-width: 1440px;
 }
 
-.form-table:has(> tbody > .rules-summary-row) > tbody > tr {
-	display: flex;
-	flex-wrap: wrap;
+.rules-summary__intro {
+	max-width: 48rem;
 }
 
-.form-table:has(> tbody > .rules-summary-row) > tbody > tr > th {
-	flex: 0 0 200px;
+.rules-summary__table .column-name {
+	width: 28%;
 }
 
-.form-table:has(> tbody > .rules-summary-row) > tbody > tr > td {
-	flex: 1 1 0;
-	min-width: 0;
+.rules-summary__table .column-state {
+	width: 9rem;
 }
 
-.form-table .rules-summary-row > th {
-	display: none;
+.rules-summary__table td {
+	vertical-align: top;
 }
 
-.form-table .rules-summary-row > td {
-	padding-right: 0;
-	padding-left: 0;
+.rules-summary__table .rules-summary__empty td {
+	padding: 24px 10px;
+	color: #646970;
+	text-align: center;
 }
 
-@media screen and (max-width: 782px) {
-	.form-table:has(> tbody > .rules-summary-row) > tbody > tr > th,
-	.form-table:has(> tbody > .rules-summary-row) > tbody > tr > td {
-		flex-basis: 100%;
-	}
+.rules-summary__table tfoot td {
+	background: #f6f7f7;
 }
 
-.rules-summary__head {
+.rules-summary__foot {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 8px 24px;
 	align-items: center;
 	justify-content: space-between;
-	margin-bottom: 12px;
-}
-
-.rules-summary__intro {
-	flex: 1 1 24rem;
-	max-width: 48rem;
-	margin: 0 !important;
 }
 
 .rules-summary__buttons {
@@ -82,69 +70,55 @@
 	gap: 8px;
 }
 
-.rules-summary__empty {
-	margin: 0;
-	padding: 24px;
-	border: 1px solid #c3c4c7;
-	background: #fff;
-	text-align: center;
-}
-
-/* The settings form's own rules (.form-table th and td) reach the table's
-   cells: give them back the list table's. */
-.form-table .rules-summary__table th,
-.form-table .rules-summary__table td {
-	display: table-cell;
-	width: auto;
-	padding: 8px 10px;
-	font-weight: 400;
-	line-height: 1.5;
-	vertical-align: top;
-}
-
-.form-table .rules-summary__table .column-name {
-	width: 28%;
-}
-
-.form-table .rules-summary__table .column-state {
-	width: 9rem;
-}
-
-.rules-summary__more {
-	margin: 8px 0 0 !important;
-}
-
-/* On a phone: each row's cells one under another, each named. */
+/* On a phone: no header row; each rule's cells one under another, each
+   named, as wp-admin's list tables read. WordPress's own folding of list
+   tables (a toggle per row, labels in a fixed column) is overridden: these
+   rows have no toggle and short values. */
 @media screen and (max-width: 782px) {
-	.form-table .rules-summary__table thead {
+	.rules-summary__table thead {
 		display: none;
 	}
 
-	.form-table .rules-summary__table,
-	.form-table .rules-summary__table tbody,
-	.form-table .rules-summary__table tr {
+	.rules-summary__table,
+	.rules-summary__table tbody,
+	.rules-summary__table tfoot,
+	.rules-summary__table tr {
 		display: block;
 		width: 100%;
 	}
 
-	.form-table .rules-summary__table td {
-		display: block;
+	.rules-summary__table td {
+		display: block !important;
+		position: static !important;
 		width: auto !important;
-		padding: 4px 12px;
+		padding: 4px 12px !important;
 	}
 
-	.form-table .rules-summary__table td.column-name {
-		padding-top: 10px;
+	.rules-summary__table tbody td.column-primary {
+		padding-top: 12px !important;
 	}
 
-	.form-table .rules-summary__table td:last-child {
-		padding-bottom: 10px;
+	.rules-summary__table tbody td:last-child {
+		padding-bottom: 12px !important;
 	}
 
-	.form-table .rules-summary__table td:not(.column-name)::before {
-		content: attr(data-colname) ": ";
+	.rules-summary__table .rules-summary__empty td,
+	.rules-summary__table tfoot td {
+		padding: 16px 12px !important;
+	}
+
+	.rules-summary__table tbody td::before {
+		position: static !important;
+		display: inline !important;
+		width: auto !important;
+		content: attr(data-colname) ": " !important;
 		font-weight: 600;
 		color: #646970;
+	}
+
+	.rules-summary__table tbody td.column-primary::before,
+	.rules-summary__table .rules-summary__empty td::before {
+		content: none !important;
 	}
 }
 

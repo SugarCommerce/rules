@@ -252,17 +252,43 @@ final class ScreensTest extends WP_UnitTestCase {
 		$this->assertSame( 3, substr_count( $drawn, 'class="row-title"' ) );
 		$this->assertMatchesRegularExpression( '/Prize 1<.*Prize 2<.*Prize 3</s', $drawn );
 		$this->assertStringNotContainsString( 'Prize 4<', $drawn );
-		$this->assertStringContainsString( 'View all 5 rules', $drawn );
+		$this->assertMatchesRegularExpression( '/<tfoot>.*View all 5 rules.*<\/tfoot>/s', $drawn );
 		$this->assertStringContainsString( 'class="button button-primary" href="https://example.org/add"', $drawn );
 		$this->assertStringContainsString( 'class="button" href="https://example.org/test"', $drawn );
 		$this->assertMatchesRegularExpression( '/column-state"[^>]*>\s*Active\s*</', $drawn, 'The Ruleset’s word for a rule that is on.' );
 
 		Prizes::reset();
 
-		$empty = $this->drawn( static fn() => Summary::render( Prizes::class, $args + [ 'labels' => [ 'empty' => 'No prizes yet.' ] ] ) );
+		$empty = $this->drawn( static fn() => Summary::render( Prizes::class, array_merge( $args, [ 'labels' => [ 'intro' => 'Prizes for orders.', 'empty' => 'No prizes yet.' ] ] ) ) );
 
 		$this->assertStringContainsString( 'Prizes for orders.', $empty );
-		$this->assertStringNotContainsString( '<table', $empty );
+		$this->assertStringContainsString( 'wp-list-table widefat fixed striped', $empty, 'A table with no rules still.' );
+		$this->assertStringContainsString( '<thead>', $empty );
+		$this->assertMatchesRegularExpression( '/<tbody>\s*<tr class="no-items rules-summary__empty">\s*<td colspan="3">No prizes yet\.<\/td>/', $empty );
+		$this->assertMatchesRegularExpression( '/<tfoot>.*href="https:\/\/example\.org\/add".*<\/tfoot>/s', $empty, 'The buttons in the foot.' );
+		$this->assertStringNotContainsString( 'example.org/all', $empty, 'No list to link to.' );
+		$this->assertStringNotContainsString( '<form', $empty, 'It may sit inside a settings form.' );
+	}
+
+	public function test_the_summary_links_to_the_list_to_reorder_when_every_rule_shows(): void {
+		$this->prizes( 'Prize 1', 'Prize 2' );
+		Prizes::flush();
+
+		$drawn = $this->drawn(
+			static fn() => Summary::render(
+				Prizes::class,
+				[
+					'editor_url' => static fn( int $id ): string => 'https://example.org/edit/' . $id,
+					'list_url'   => 'https://example.org/all',
+				]
+			)
+		);
+
+		$this->assertSame( 2, substr_count( $drawn, 'class="row-title"' ) );
+		$this->assertStringNotContainsString( 'no-items', $drawn );
+		$this->assertStringNotContainsString( 'View all', $drawn );
+		$this->assertMatchesRegularExpression( '/<tfoot>.*href="https:\/\/example\.org\/all"[^>]*>\s*Change the order, or switch several on or off/s', $drawn );
+		$this->assertStringNotContainsString( '<form', $drawn );
 	}
 
 	public function test_a_tests_answer_draws_each_verdict_with_its_reason_and_checks(): void {
