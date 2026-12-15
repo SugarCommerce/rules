@@ -13,7 +13,7 @@ use SugarCommerce\Rules\Stores\FunctionStore;
 use WP_UnitTestCase;
 
 /**
- * FunctionStore, against stand-ins for what sugarcommerce/schema generates.
+ * FunctionStore, against stand-ins for a plugin's table functions.
  */
 final class FunctionStoreTest extends WP_UnitTestCase {
 

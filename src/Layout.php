@@ -16,7 +16,7 @@ namespace SugarCommerce\Rules;
 /**
  * A rule's fields read the same way everywhere -- the name, note and status
  * first, the plugin's own, then the dates and the conditions -- in the
- * import's columns and the abilities' input alike.
+ * abilities' input and anywhere else a plugin lists them.
  *
  * @since 1.0.0
  */

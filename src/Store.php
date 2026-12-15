@@ -18,8 +18,8 @@ namespace SugarCommerce\Rules;
  * in one call a request and writes one row at a time; nothing here knows a
  * column the plugin added.
  *
- * Stores\FunctionStore maps these onto the functions sugarcommerce/schema
- * generates for a table; Stores\MemoryStore keeps rules in memory, for a
+ * Stores\FunctionStore maps these onto the functions a plugin keeps
+ * for its table; Stores\MemoryStore keeps rules in memory, for a
  * test or a prototype.
  *
  * @since 1.0.0

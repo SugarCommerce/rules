@@ -1,6 +1,6 @@
 <?php
 /**
- * Stand-ins for the functions sugarcommerce/schema generates for a table.
+ * Stand-ins for the functions a plugin keeps for its table.
  *
  * @package SugarCommerce\Rules\Tests
  */

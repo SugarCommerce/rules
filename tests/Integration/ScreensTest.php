@@ -1,6 +1,6 @@
 <?php
 /**
- * The list, the editor, the test page and the import.
+ * The list, the editor and the test page.
  *
  * @package SugarCommerce\Rules\Tests
  */
@@ -10,7 +10,6 @@ declare( strict_types=1 );
 namespace SugarCommerce\Rules\Tests\Integration;
 
 use SugarCommerce\Rules\Admin\Editor;
-use SugarCommerce\Rules\Admin\Import;
 use SugarCommerce\Rules\Admin\ListTable;
 use SugarCommerce\Rules\Admin\Preview;
 use SugarCommerce\Rules\Rule;
@@ -309,24 +308,6 @@ final class ScreensTest extends WP_UnitTestCase {
 		$this->assertMatchesRegularExpression( '/is-met">\s*Yes:\s*Total\s*<span class="rules-meta">group 1/', $after );
 		$this->assertMatchesRegularExpression( '/is-unknown">\s*Not known yet:\s*Country/', $after );
 		$this->assertStringContainsString( 'Not applied: it is switched off.', $after );
-	}
-
-	public function test_the_import_has_the_plugins_columns_between_the_common_ones(): void {
-		$import  = new Import(
-			Prizes::class,
-			[
-				'slug'    => 'prizes-import',
-				'columns' => [
-					'points' => [ 'label' => 'Points' ],
-					'name'   => [ 'example' => 'Gold' ],
-				],
-			]
-		);
-		$columns = $import->columns();
-
-		$this->assertSame( [ 'id', 'name', 'description', 'status', 'points', 'date_start', 'date_end', 'conditions' ], array_keys( $columns ) );
-		$this->assertSame( [ 'label' => 'Name', 'required' => true, 'example' => 'Gold' ], $columns['name'] );
-		$this->assertStringContainsString( 'page=prizes-import', $import->url() );
 	}
 
 	public function test_a_hidden_screen_lights_its_list(): void {
