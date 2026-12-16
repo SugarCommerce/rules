@@ -641,6 +641,7 @@ abstract class Ruleset {
 				'date_order'         => __( 'The end date has to be on or after the start date.', 'sugarcommerce' ),
 				'choices'            => __( 'Some of the rule\'s choices are not ones it offers.', 'sugarcommerce' ),
 				'conditions_unreadable' => __( 'The conditions column is not conditions as an export writes them (JSON).', 'sugarcommerce' ),
+				'conditions_shape'   => __( 'Conditions are a list of groups, each with its list of rules: [{"rules": [{"condition": "…", "operator": "…", "value": "…"}]}].', 'sugarcommerce' ),
 				/* translators: %s: the copied rule's name. */
 				'copy'               => __( '%s (copy)', 'sugarcommerce' ),
 				'reason_applied'     => __( 'Applied: its conditions match.', 'sugarcommerce' ),
@@ -800,7 +801,8 @@ abstract class Ruleset {
 	 * Refused, never trimmed: a condition the set does not offer (an add-on's,
 	 * switched off), a comparison it does not have or a value it cannot use
 	 * is a WP_Error naming the group and condition. Dropping one emptied its
-	 * group, and a rule left with no conditions applies to every sale.
+	 * group, and a rule left with no conditions applies to every sale. So is
+	 * anything that is not groups at all (see are_groups()).
 	 *
 	 * @param mixed $groups Groups as the builder saves them, or as JSON.
 	 *
@@ -808,6 +810,10 @@ abstract class Ruleset {
 	 * @since 1.0.0
 	 */
 	private static function conditions( mixed $groups ): array|WP_Error {
+		if ( ! self::are_groups( $groups ) ) {
+			return static::error( 'invalid', static::words()['conditions_shape'] );
+		}
+
 		$groups = Values::groups( $groups );
 
 		if ( [] === $groups || '' === static::condition_set() ) {
@@ -819,6 +825,57 @@ abstract class Ruleset {
 		$sanitized = Sanitizer::sanitize_conditions( $groups, Registry::get_conditions( static::condition_set() ) );
 
 		return is_wp_error( $sanitized ) ? $sanitized : Values::groups( $sanitized );
+	}
+
+	/**
+	 * Whether what was given is groups as the builder saves them, or none.
+	 *
+	 * Values::groups() reads a stored column and leaves out what is not a
+	 * group, so conditions sent in another shape -- a flat list of them, a
+	 * group as a plain list, text -- read as no conditions at all.
+	 *
+	 * @param mixed $groups What was given, as an array or as JSON.
+	 *
+	 * @return bool
+	 * @since 1.0.0
+	 */
+	private static function are_groups( mixed $groups ): bool {
+		if ( is_string( $groups ) ) {
+			$groups = '' === trim( $groups ) ? [] : json_decode( $groups, true );
+
+			if ( null === $groups ) {
+				return false;
+			}
+		}
+
+		if ( null === $groups ) {
+			return true;
+		}
+
+		if ( ! is_array( $groups ) ) {
+			return false;
+		}
+
+		foreach ( $groups as $group ) {
+			if ( [] === $group ) {
+				continue;
+			}
+
+			$rules = is_array( $group ) ? ( $group['rules'] ?? null ) : null;
+
+			if ( ! is_array( $rules ) ) {
+				return false;
+			}
+
+			// The builder names the condition on every row, if only as ''.
+			foreach ( $rules as $rule ) {
+				if ( ! is_array( $rule ) || ( [] !== $rule && ! array_key_exists( 'condition', $rule ) ) ) {
+					return false;
+				}
+			}
+		}
+
+		return true;
 	}
 
 	/**

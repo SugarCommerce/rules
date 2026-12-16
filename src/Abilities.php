@@ -332,7 +332,7 @@ final class Abilities {
 			],
 			'create-rule'     => [
 				'label'       => __( 'Create a rule', 'sugarcommerce' ),
-				'description' => __( 'Adds a rule at the bottom of the list. conditions are groups of {condition, operator, value}; any group matching applies the rule, and no groups applies it every time. Use list-conditions for the conditions there are.', 'sugarcommerce' ),
+				'description' => __( 'Adds a rule at the bottom of the list. conditions are groups, each {"rules": [{condition, operator, value}]}; any group matching applies the rule, and no groups applies it every time. Use list-conditions for the conditions there are.', 'sugarcommerce' ),
 			],
 			'update-rule'     => [
 				'label'       => __( 'Update a rule', 'sugarcommerce' ),

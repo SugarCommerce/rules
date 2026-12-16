@@ -9,6 +9,7 @@ declare( strict_types=1 );
 
 namespace SugarCommerce\Rules\Tests\Integration;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use SugarCommerce\Rules\Rule;
 use SugarCommerce\Rules\Tests\Support\Prize;
 use SugarCommerce\Rules\Tests\Support\Prizes;
@@ -117,6 +118,62 @@ final class RulesetTest extends WP_UnitTestCase {
 		}
 
 		$this->assertSame( [], Prizes::all() );
+	}
+
+	/**
+	 * Conditions in a shape that is not the builder's: each looks like
+	 * "total is at least 100" to whoever sent it, and holds no group.
+	 *
+	 * @return array<string, array{0: mixed}>
+	 */
+	public static function conditions_of_another_shape(): array {
+		$one = [
+			'condition' => 'total',
+			'operator'  => '>=',
+			'value'     => 100,
+		];
+
+		return [
+			'a flat list'                => [ [ $one ] ],
+			'groups as plain lists'      => [ [ [ $one ] ] ],
+			'one group, not in a list'   => [ [ 'rules' => [ $one ] ] ],
+			'rules that are not a list'  => [ [ [ 'rules' => 'total >= 100' ] ] ],
+			'one rule, not in a list'    => [ [ [ 'rules' => $one ] ] ],
+			'other names for the fields' => [ [ [ 'rules' => [ [ 'field' => 'total', 'op' => '>=', 'value' => 100 ] ] ] ] ],
+			'a good group beside a bad'  => [ [ [ 'rules' => [ $one ] ], $one ] ],
+			'words'                      => [ 'total >= 100' ],
+			'JSON of a flat list'        => [ (string) wp_json_encode( [ $one ] ) ],
+		];
+	}
+
+	/**
+	 * Refused: none is a rule that applies to every sale.
+	 *
+	 * @param mixed $conditions What was sent.
+	 */
+	#[DataProvider( 'conditions_of_another_shape' )]
+	public function test_conditions_of_another_shape_are_refused_not_read_as_none( mixed $conditions ): void {
+		$saved = Prizes::save( [ 'name' => 'Prize', 'points' => 10, 'conditions' => $conditions ] );
+
+		$this->assertWPError( $saved, 'Read as none, the rule would apply to every sale.' );
+		$this->assertSame( 'prizes_invalid', $saved->get_error_code() );
+		$this->assertSame( 'conditions', $saved->get_error_data()['field'] );
+		$this->assertSame( 400, $saved->get_error_data()['status'] );
+		$this->assertSame( [], Prizes::all() );
+
+		$id = $this->add( [ 'conditions' => $this->when( 'total', '>=', 100 ) ] );
+
+		$this->assertWPError( Prizes::save( [ 'conditions' => $conditions ], $id ), 'Nor on a change.' );
+		$this->assertCount( 1, Prizes::get( $id )->conditions );
+	}
+
+	public function test_no_conditions_are_still_none(): void {
+		foreach ( [ null, '', ' ', [], '[]', [ [] ], [ [ 'rules' => [] ] ], [ 'g1' => [ 'rules' => [ 'r1' => [ 'condition' => '' ] ] ] ] ] as $none ) {
+			$id = $this->add( [ 'conditions' => $none ] );
+
+			$this->assertSame( [], Prizes::get( $id )->conditions, (string) wp_json_encode( $none ) );
+			Prizes::reset();
+		}
 	}
 
 	public function test_an_update_writes_only_what_changed(): void {
