@@ -1,7 +1,7 @@
 {
   "name": "sugarcommerce/rules",
   "description": "\"When this matches, do that\" rule screens for WordPress plugins.",
-  "homepage": "https://github.com/sugarcommerce/rules",
+  "homepage": "https://github.com/SugarCommerce/rules",
   "type": "library",
   "license": "GPL-2.0-or-later",
   "authors": [
@@ -76,7 +76,7 @@
   "minimum-stability": "dev",
   "prefer-stable": true,
   "support": {
-    "issues": "https://github.com/sugarcommerce/rules/issues",
-    "source": "https://github.com/sugarcommerce/rules"
+    "issues": "https://github.com/SugarCommerce/rules/issues",
+    "source": "https://github.com/SugarCommerce/rules"
   }
 }
