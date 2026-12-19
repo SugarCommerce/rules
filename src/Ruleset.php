@@ -16,7 +16,7 @@ namespace SugarCommerce\Rules;
 use SugarCommerce\Conditions\Admin\Sanitizer;
 use SugarCommerce\Conditions\Registry;
 use SugarCommerce\Dates\Calendar;
-use SugarCommerce\Text\Csv;
+use SugarCommerce\Csv\Csv;
 use WP_Error;
 
 /**

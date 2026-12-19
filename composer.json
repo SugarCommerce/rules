@@ -23,10 +23,10 @@
   "require": {
     "php": ">=8.3",
     "sugarcommerce/conditions": "dev-main",
+    "sugarcommerce/csv": "dev-main",
     "sugarcommerce/dates": "dev-main",
-    "sugarcommerce/plugin": "dev-main",
     "sugarcommerce/list-tables": "dev-main",
-    "sugarcommerce/text": "dev-main"
+    "sugarcommerce/plugin": "dev-main"
   },
   "require-dev": {
     "phpcompatibility/phpcompatibility-wp": "^2.1",
