@@ -13,7 +13,7 @@ switch on every row and drag to reorder; a short table of the first rules
 for a settings screen; an editor with a conditions builder; a page that
 says which rules would apply and why; and abilities so an assistant, the
 REST API and WP-CLI can do all of it. This is that, on
-sugarcommerce/conditions and tables. The forms' controls are the shop's
+sugarcommerce/conditions and list-tables. The forms' controls are the shop's
 own (EDD's, say): the plugin draws them into the frames here.
 
 A plugin declares its rule's own fields, where it keeps them, the
