@@ -17,10 +17,10 @@ use SugarCommerce\Dates\Calendar;
 use SugarCommerce\Rules\Rule;
 use SugarCommerce\Rules\Ruleset;
 use SugarCommerce\Rules\Schedule;
-use SugarCommerce\Tables\Tables;
+use SugarCommerce\ListTables\Tables;
 
 /**
- * A rule type's list, on sugarcommerce/tables: On and Off views, search,
+ * A rule type's list, on sugarcommerce/list-tables: On and Off views, search,
  * a switch on each row, drag (or up and down buttons) to change which rule
  * is checked first, Edit, Duplicate and Delete on each row, and Switch on,
  * Switch off and Delete for the ticked ones. Every change goes through the
@@ -46,8 +46,8 @@ final class ListTable {
 	 *                                 instead (a page slug, such as the shop's settings).
 	 *     @type string   $capability  Who may see and change it.
 	 *     @type callable $editor_url  `( int $id ): string` -- the editor; 0 to add a rule.
-	 *     @type array    $labels      sugarcommerce/tables' labels, and `page_title`, `menu_title`.
-	 *     @type array    $columns     The plugin's columns, as sugarcommerce/tables takes them.
+	 *     @type array    $labels      sugarcommerce/list-tables' labels, and `page_title`, `menu_title`.
+	 *     @type array    $columns     The plugin's columns, as sugarcommerce/list-tables takes them.
 	 *     @type array    $words       Words to use instead of the defaults (see words()).
 	 *     @type callable $add_button  Draws the buttons beside the heading.
 	 *     @type array    $empty_state What shows before there is a rule.
@@ -106,7 +106,7 @@ final class ListTable {
 	}
 
 	/**
-	 * The table, as sugarcommerce/tables takes it.
+	 * The table, as sugarcommerce/list-tables takes it.
 	 *
 	 * @return array<string, mixed>
 	 * @since 1.0.0
@@ -203,7 +203,7 @@ final class ListTable {
 							},
 						],
 					],
-					// Last, as sugarcommerce/tables lays it out: on a phone it folds
+					// Last, as sugarcommerce/list-tables lays it out: on a phone it folds
 					// under the rule's name with its up and down buttons.
 					'priority' => [
 						'label' => $words['column_order'],

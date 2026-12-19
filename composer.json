@@ -25,7 +25,7 @@
     "sugarcommerce/conditions": "dev-main",
     "sugarcommerce/dates": "dev-main",
     "sugarcommerce/plugin": "dev-main",
-    "sugarcommerce/tables": "dev-main",
+    "sugarcommerce/list-tables": "dev-main",
     "sugarcommerce/text": "dev-main"
   },
   "require-dev": {

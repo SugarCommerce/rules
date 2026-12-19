@@ -6,7 +6,7 @@
  * verdicts -- and touches nothing of WordPress's. The integration suite
  * (tests/Integration) is the service, the screens and the abilities, which
  * are about what WordPress, sugarcommerce/conditions, sugarcommerce/fields
- * and sugarcommerce/tables actually do, so both run with WordPress loaded
+ * and sugarcommerce/list-tables actually do, so both run with WordPress loaded
  * rather than against stubs of it.
  *
  * @package SugarCommerce\Rules

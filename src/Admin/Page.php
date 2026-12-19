@@ -77,7 +77,7 @@ final class Page {
 		);
 
 		if ( '' !== $light ) {
-			// After sugarcommerce/tables, which lights a table's own page.
+			// After sugarcommerce/list-tables, which lights a table's own page.
 			add_filter( 'submenu_file', static fn( $file ) => $slug === self::current() ? $light : $file, 20 );
 		}
 	}
