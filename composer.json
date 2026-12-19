@@ -1,6 +1,6 @@
 {
   "name": "sugarcommerce/rules",
-  "description": "The rules screens and service every \"when the cart matches, do this\" plugin builds again: stored rules in the owner's order, switched on and off, scheduled, copied, imported and exported through the service, a list, a settings table, an editor frame with a conditions builder, a test's answer that says why each rule did or did not apply, and abilities for the REST API and WP-CLI.",
+  "description": "\"When this matches, do that\" rule screens for WordPress plugins.",
   "homepage": "https://github.com/sugarcommerce/rules",
   "type": "library",
   "license": "GPL-2.0-or-later",
