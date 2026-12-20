@@ -146,14 +146,14 @@ final class Prizes extends Ruleset {
 					],
 					'country' => [
 						'label'         => 'Country',
-						'group'         => 'Shipping address',
+						'group'         => 'Shipping Address',
 						'type'          => 'text',
 						'compare_value' => static fn( array $args ) => $args['country'] ?? null,
 						'required_args' => [ 'country' ],
 					],
 					'billing_country' => [
 						'label'         => 'Country',
-						'group'         => 'Billing address',
+						'group'         => 'Billing Address',
 						'type'          => 'text',
 						'compare_value' => static fn( array $args ) => $args['billing_country'] ?? null,
 						'required_args' => [ 'billing_country' ],
