@@ -44,12 +44,9 @@ final class Judge {
 
 		foreach ( array_values( $groups ) as $index => $group ) {
 			foreach ( (array) ( $group['rules'] ?? [] ) as $condition ) {
-				$id     = (string) ( $condition['condition'] ?? '' );
-				$config = Registry::get_condition( $set, $id );
-
 				$checks[] = [
 					'group' => $index + 1,
-					'label' => (string) ( $config['label'] ?? $id ),
+					'label' => Registry::name( $set, (string) ( $condition['condition'] ?? '' ) ),
 					'met'   => $matcher->judge( [ $condition ] ),
 				];
 			}

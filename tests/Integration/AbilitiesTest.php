@@ -133,7 +133,7 @@ final class AbilitiesTest extends WP_UnitTestCase {
 	public function test_list_conditions_reads_the_set(): void {
 		$conditions = $this->run_ability( 'list-conditions' )['conditions'];
 
-		$this->assertSame( [ 'total', 'country' ], array_column( $conditions, 'id' ) );
+		$this->assertSame( [ 'total', 'country', 'billing_country' ], array_column( $conditions, 'id' ) );
 		$this->assertSame( 'number', $conditions[0]['type'] );
 		$this->assertIsArray( $conditions[0]['operators'] );
 		$this->assertSame( 'a number', $conditions[0]['value']['value'] );

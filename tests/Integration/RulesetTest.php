@@ -318,6 +318,11 @@ final class RulesetTest extends WP_UnitTestCase {
 
 		$this->assertSame( 'Every order', Prizes::describe_conditions( $always ), 'The rule type\'s own word.' );
 		$this->assertSame( 'Total', Prizes::describe_conditions( $guarded ) );
+
+		$addressed = Prizes::get( $this->add( [ 'conditions' => $this->when( 'country', '==', 'GB' ) ] ) );
+
+		$this->assertSame( 'Shipping address: Country', Prizes::describe_conditions( $addressed ), 'Two conditions share the label.' );
+		$this->assertSame( 'Shipping address: Country', Prizes::judge( $addressed, [] )[1][0]['label'] );
 		$this->assertSame( 'Always', Prizes::describe_dates( $always ) );
 		$this->assertStringStartsWith( 'From ', Prizes::describe_dates( $guarded ) );
 		$this->assertSame( 'Active', Prizes::describe_state( $always ) );

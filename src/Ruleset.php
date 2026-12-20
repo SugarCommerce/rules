@@ -565,9 +565,7 @@ abstract class Ruleset {
 			$names = [];
 
 			foreach ( $group['rules'] as $condition ) {
-				$id      = (string) ( $condition['condition'] ?? '' );
-				$config  = '' === static::condition_set() ? null : Registry::get_condition( static::condition_set(), $id );
-				$names[] = (string) ( $config['label'] ?? $id );
+				$names[] = Registry::name( static::condition_set(), (string) ( $condition['condition'] ?? '' ) );
 			}
 
 			$groups[] = implode( ' + ', array_unique( $names ) );
