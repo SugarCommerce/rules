@@ -14,6 +14,7 @@ declare( strict_types=1 );
 namespace SugarCommerce\Rules;
 
 use SugarCommerce\Conditions\Registry;
+use SugarCommerce\Conditions\Values;
 use WP_Error;
 
 /**
@@ -183,10 +184,14 @@ final class Abilities {
 
 	/**
 	 * list-conditions: every condition a rule can ask about, with its id,
-	 * name, group, the kind of value it takes and its operators.
+	 * name, group, the kind of value it takes and how that value is written,
+	 * and its operators. search-condition-values: the values a condition
+	 * takes from a list (a select's options, its own search, or the posts,
+	 * terms or users it picks), as the editor's pickers find them.
 	 *
 	 * @param class-string<Ruleset> $ruleset    The rule type's service.
-	 * @param array<string, mixed>  $words      The ability's `label` and `description`.
+	 * @param array<string, mixed>  $words      list-conditions' `label` and `description`,
+	 *                                          and `values`: search-condition-values' own.
 	 * @param callable|null         $conditions `(): array` -- the conditions by id; the
 	 *                                          registered set's when left out.
 	 *
@@ -194,10 +199,12 @@ final class Abilities {
 	 * @since 1.0.0
 	 */
 	public static function conditions( string $ruleset, array $words = [], ?callable $conditions = null ): array {
+		$values = (array) ( $words['values'] ?? [] );
+
 		return [
-			'list-conditions' => [
+			'list-conditions'         => [
 				'label'       => (string) ( $words['label'] ?? __( 'List the conditions a rule can use', 'sugarcommerce' ) ),
-				'description' => (string) ( $words['description'] ?? __( 'Every condition a rule can ask about, with its id, name, group, the kind of value it takes, and its operators.', 'sugarcommerce' ) ),
+				'description' => (string) ( $words['description'] ?? __( 'Every condition a rule can ask about, with its id, name, group, the kind of value it takes and how to write it, and its operators.', 'sugarcommerce' ) ),
 				'kind'        => 'read',
 				'execute'     => static function ( $input = null ) use ( $ruleset, $conditions ): array {
 					unset( $input );
@@ -218,10 +225,47 @@ final class Abilities {
 							'type'        => (string) ( $config['type'] ?? 'text' ),
 							'description' => (string) ( $config['description'] ?? '' ),
 							'operators'   => is_array( $operators ) ? array_keys( $operators ) : [],
+							'value'       => Values::shape( (array) $config ),
 						];
 					}
 
 					return [ 'conditions' => $list ];
+				},
+			],
+			'search-condition-values' => [
+				'label'       => (string) ( $values['label'] ?? __( 'Find the values a condition can take', 'sugarcommerce' ) ),
+				'description' => (string) ( $values['description'] ?? __( 'For a condition whose value comes from a list (list-conditions marks it search): the values matching a search, or the labels of values already chosen, as value and label. Write the value into a rule, not the label.', 'sugarcommerce' ) ),
+				'kind'        => 'read',
+				'input'       => [
+					'condition' => [
+						'type'        => 'string',
+						'description' => __( 'The condition’s id, from list-conditions.', 'sugarcommerce' ),
+					],
+					'search'    => [
+						'type'        => 'string',
+						'description' => __( 'What to look for; the first few when left out.', 'sugarcommerce' ),
+					],
+					'values'    => [
+						'type'        => 'array',
+						'items'       => [ 'type' => 'string' ],
+						'description' => __( 'Values to look up instead, to name the ones a rule already has.', 'sugarcommerce' ),
+					],
+				],
+				'required'    => [ 'condition' ],
+				'execute'     => static function ( $input = null ) use ( $ruleset ) {
+					$input = (array) $input;
+					$asked = (array) ( $input['values'] ?? [] );
+
+					$ruleset::register_conditions();
+
+					$found = Values::search(
+						$ruleset::condition_set(),
+						(string) ( $input['condition'] ?? '' ),
+						(string) ( $input['search'] ?? '' ),
+						[] === $asked ? null : $asked
+					);
+
+					return $found instanceof WP_Error ? $found : [ 'values' => $found ];
 				},
 			],
 		];

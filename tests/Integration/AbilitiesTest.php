@@ -63,7 +63,7 @@ final class AbilitiesTest extends WP_UnitTestCase {
 		$definitions = $this->definitions();
 
 		$this->assertSame(
-			[ 'list-rules', 'get-rule', 'create-rule', 'update-rule', 'set-rule-status', 'duplicate-rule', 'reorder-rules', 'delete-rule', 'list-conditions' ],
+			[ 'list-rules', 'get-rule', 'create-rule', 'update-rule', 'set-rule-status', 'duplicate-rule', 'reorder-rules', 'delete-rule', 'list-conditions', 'search-condition-values' ],
 			array_keys( $definitions )
 		);
 		$this->assertSame( 'List prizes', $definitions['list-rules']['label'] );
@@ -136,10 +136,21 @@ final class AbilitiesTest extends WP_UnitTestCase {
 		$this->assertSame( [ 'total', 'country' ], array_column( $conditions, 'id' ) );
 		$this->assertSame( 'number', $conditions[0]['type'] );
 		$this->assertIsArray( $conditions[0]['operators'] );
+		$this->assertSame( 'a number', $conditions[0]['value']['value'] );
+		$this->assertArrayNotHasKey( 'search', $conditions[0]['value'] );
 
 		$own = Abilities::conditions( Prizes::class, [ 'label' => 'Conditions' ], static fn(): array => [ 'x' => [ 'label' => 'X' ] ] )['list-conditions'];
 
 		$this->assertSame( 'Conditions', $own['label'] );
 		$this->assertSame( 'X', call_user_func( $own['execute'] )['conditions'][0]['label'] );
+	}
+
+	public function test_search_condition_values_reads_the_set(): void {
+		$refused = $this->run_ability( 'search-condition-values', [ 'condition' => 'total' ] );
+
+		$this->assertWPError( $refused );
+		$this->assertSame( 'not_listed', $refused->get_error_code() );
+		$this->assertSame( 'invalid_condition', $this->run_ability( 'search-condition-values', [ 'condition' => 'nothing' ] )->get_error_code() );
+		$this->assertSame( [ 'condition' ], $this->definitions()['search-condition-values']['required'] );
 	}
 }
