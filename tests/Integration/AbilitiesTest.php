@@ -135,7 +135,7 @@ final class AbilitiesTest extends WP_UnitTestCase {
 
 		$this->assertSame( [ 'total', 'country', 'billing_country' ], array_column( $conditions, 'id' ) );
 		$this->assertSame( 'number', $conditions[0]['type'] );
-		$this->assertIsArray( $conditions[0]['operators'] );
+		$this->assertContains( '>=', $conditions[0]['operators'], 'A condition without its own operators lists its type\'s.' );
 		$this->assertSame( 'a number', $conditions[0]['value']['value'] );
 		$this->assertArrayNotHasKey( 'search', $conditions[0]['value'] );
 

@@ -13,6 +13,7 @@ declare( strict_types=1 );
 
 namespace SugarCommerce\Rules;
 
+use SugarCommerce\Conditions\Operators;
 use SugarCommerce\Conditions\Registry;
 use SugarCommerce\Conditions\Values;
 use WP_Error;
@@ -216,7 +217,8 @@ final class Abilities {
 					$list = [];
 
 					foreach ( null === $conditions ? Registry::get_conditions( $ruleset::condition_set() ) : (array) $conditions() as $id => $config ) {
-						$operators = $config['operators'] ?? [];
+						// Most conditions take their type's operators, as the editor offers them.
+						$operators = $config['operators'] ?? Operators::for_type( (string) ( $config['type'] ?? 'text' ), ! empty( $config['multiple'] ) );
 
 						$list[] = [
 							'id'          => (string) $id,
