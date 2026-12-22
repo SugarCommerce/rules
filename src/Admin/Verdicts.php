@@ -35,6 +35,8 @@ final class Verdicts {
 	 * @param array<string, mixed> $args {
 	 *     @type callable $totals     `( array $result ): array` -- [ label, value ] rows; the last is the total.
 	 *     @type callable $amount     `( array $rule ): string` -- an applied rule's amount.
+	 *     @type string   $amounts    `figure` (default: a short figure to the right of the name) or
+	 *                                `sentence` (what the rule does, in words: its own line, wrapping).
 	 *     @type callable $badge      `( bool $applied ): string` -- the applied or not mark, as HTML
 	 *                                (the shop's own badge, say); plain words by default.
 	 *     @type callable $editor_url `( int $id ): string`.
@@ -49,7 +51,7 @@ final class Verdicts {
 	public static function render( array|WP_Error|null $result, array $args ): void {
 		$labels = self::labels( (array) ( $args['labels'] ?? [] ) );
 		?>
-		<div class="rules-verdicts">
+		<div class="rules-verdicts<?php echo 'sentence' === ( $args['amounts'] ?? 'figure' ) ? ' rules-verdicts--sentences' : ''; ?>">
 			<h2 class="rules-verdicts__heading"><?php echo esc_html( $labels['heading'] ); ?></h2>
 			<?php
 			if ( null === $result ) {

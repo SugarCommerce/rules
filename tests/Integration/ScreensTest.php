@@ -353,6 +353,8 @@ final class ScreensTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'Not applied: it is switched off.', $after );
 
 		$this->assertStringContainsString( 'Add a product.', $this->drawn( static fn() => Verdicts::render( new \WP_Error( 'x', 'Add a product.' ), $args ) ) );
+		$this->assertStringContainsString( '<div class="rules-verdicts">', $before, 'Amounts are figures unless the plugin says otherwise.' );
+		$this->assertStringContainsString( '<div class="rules-verdicts rules-verdicts--sentences">', $this->drawn( static fn() => Verdicts::render( null, [ 'amounts' => 'sentence' ] + $args ) ) );
 	}
 
 	public function test_a_hidden_list_lights_the_item_it_is_kept_under(): void {
