@@ -207,9 +207,11 @@ table.widefat.rules-verdicts__totals {
 }
 
 .rules-verdicts__amount {
+	max-width: 100%;
 	margin-inline-start: auto;
 	font-variant-numeric: tabular-nums;
-	white-space: nowrap;
+	text-align: end;
+	overflow-wrap: anywhere;
 }
 
 .rules-verdicts__reason {
